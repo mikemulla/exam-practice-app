@@ -9,7 +9,7 @@ for (const path of publicPaths) {
   const file = path === "/" ? "index.html" : `${path.slice(1)}.html`;
   const html = await readFile(`dist/${file}`, "utf8");
   pageHtml.set(path, html);
-  assert(html.includes('name="google-adsense-account" content="ca-pub-4637994459722699"'), `${path}: ownership verification missing`);
+  assert(html.includes('name="google-adsense-account" content="ca-pub-6433642377336613"'), `${path}: ownership verification missing`);
   assert(!html.includes('adsbygoogle.js'), `${path}: ad serving must remain disabled during review preparation`);
   assert.match(html, /<h1[\s>]/, `${path}: missing heading`);
   assert(html.includes(`href="${getPageMetadata(path).canonical}"`), `${path}: canonical missing`);
