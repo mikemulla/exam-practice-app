@@ -10,7 +10,7 @@ for (const path of publicPaths) {
   const html = await readFile(`dist/${file}`, "utf8");
   pageHtml.set(path, html);
   assert(html.includes('name="google-adsense-account" content="ca-pub-6433642377336613"'), `${path}: ownership verification missing`);
-  assert(!html.includes('adsbygoogle.js'), `${path}: ad serving must remain disabled during review preparation`);
+  assert(html.includes('adsbygoogle.js?client=ca-pub-6433642377336613'), `${path}: AdSense code missing`);
   assert.match(html, /<h1[\s>]/, `${path}: missing heading`);
   assert(html.includes(`href="${getPageMetadata(path).canonical}"`), `${path}: canonical missing`);
   assert(html.includes('content="index,follow"'), `${path}: not indexable`);

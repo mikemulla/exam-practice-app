@@ -5,6 +5,8 @@ import { getPageMetadata, publicPaths, SITE_URL } from "../src/lib/pageMetadata.
 
 const output = resolve("dist");
 const template = await readFile(resolve(output, "index.html"), "utf8");
+// AdSense loads only on public pages, never on the logged-in app shell or the 404 page.
+const ADSENSE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6433642377336613" crossorigin="anonymous"></script>';
 const escape = value => value.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function htmlFor(path, body) {
   const page = getPageMetadata(path);
@@ -13,7 +15,7 @@ function htmlFor(path, body) {
     .replace(/<meta name="description"[^>]*>/g, "")
     .replace(/<meta name="robots"[^>]*>/g, "")
     .replace(/<link rel="canonical"[^>]*>/g, "")
-    .replace("</head>", `<meta name="description" content="${escape(page.description)}" />\n<meta name="robots" content="${page.indexable ? "index,follow" : "noindex,follow"}" />\n${page.canonical ? `<link rel="canonical" href="${escape(page.canonical)}" />` : ""}\n</head>`)
+    .replace("</head>", `<meta name="description" content="${escape(page.description)}" />\n<meta name="robots" content="${page.indexable ? "index,follow" : "noindex,follow"}" />\n${page.canonical ? `<link rel="canonical" href="${escape(page.canonical)}" />` : ""}\n${page.indexable ? ADSENSE : ""}\n</head>`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 }
 // Valid account and test URLs use a neutral shell, never the homepage's metadata.
