@@ -8,8 +8,8 @@ export default function PublicFooter() {
           <div>
             <h2>Bambo</h2>
             <p>
-              Focused exam preparation with structured reviews, sample
-              questions, detailed explanations, and personalized practice.
+              Practice questions and short revision notes for medical
+              students, run by a student at LASUCOM.
             </p>
           </div>
           <div>
@@ -17,6 +17,7 @@ export default function PublicFooter() {
             <div className="footer-links">
               <Link to="/quick-reviews">Quick Reviews</Link>
               <Link to="/sample-questions">Sample Questions</Link>
+              <Link to="/study-guide">Study Guide</Link>
               <Link to="/user-login">Account access</Link>
             </div>
           </div>

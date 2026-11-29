@@ -18,53 +18,53 @@ function ChevronRight() {
 
 const FEATURES = [
   {
-    icon: "🎯",
-    title: "Built for LASUCOM",
-    text: "Designed around the way LASUCOM students revise, practise, and prepare for school assessments.",
+    icon: "📝",
+    title: "Questions by topic",
+    text: "Pick a subject and topic, answer exam-style questions, and see an explanation for every option, not just the right one.",
   },
   {
-    icon: "🔀",
-    title: "Organised by Topic",
-    text: "Questions and reviews cover selected medical topics. Use your current course syllabus to check the coverage you need.",
+    icon: "📖",
+    title: "Quick reviews",
+    text: "Short notes on each topic that you can read in a few minutes before or after a test. The public ones include a worked example and references.",
   },
   {
-    icon: "📈",
-    title: "Transparent Sources",
-    text: "Public reviews include references and worked explanations so students can trace the concepts and compare them with their teaching.",
+    icon: "🔁",
+    title: "Your mistakes, saved",
+    text: "Questions you get wrong are kept in one place so you can retry them later instead of hunting through old tests.",
   },
   {
-    icon: "🏆",
-    title: "Practice With Feedback",
-    text: "Answer questions, review explanations, and use quick reviews to strengthen weak areas.",
+    icon: "📊",
+    title: "Progress you can see",
+    text: "Scores, streaks and weak topics are tracked on your dashboard, so you know where to spend your next hour.",
   },
   {
     icon: "📩",
-    title: "Student Requests",
-    text: "Use the contact form to request subjects, topics, corrections, or improvements.",
+    title: "Ask for a topic",
+    text: "If a subject or topic you need is missing, request it. Requests decide what gets added next.",
   },
   {
-    icon: "🌙",
-    title: "Exam Support",
-    text: "Bambo is intended for educational revision and exam preparation, not clinical decision-making.",
+    icon: "⚕️",
+    title: "For revision only",
+    text: "Bambo is for studying and exam practice. It is not a guide to treating real patients.",
   },
 ];
 
 const TRUST_POINTS = [
   {
-    title: "Who operates Bambo",
-    text: "Bambo is personally operated by a LASUCOM medical student as an independent study-support project for fellow students.",
+    title: "Who runs Bambo",
+    text: "Bambo is built and run by a medical student at Lagos State University College of Medicine (LASUCOM). It is an independent project, not an official LASUCOM resource.",
   },
   {
     title: "Who it is for",
-    text: "The platform is built mainly for Lagos State University College of Medicine students who want structured practice, quick reviews, and clearer revision feedback.",
+    text: "Mainly LASUCOM students, but the public reviews, sample questions and study guide are free for any medical student to use.",
   },
   {
-    title: "How content is produced",
-    text: "Bambo uses AI assistance to develop revision explanations and fictional worked examples. References are provided for further reading; no independent clinical reviewer is claimed. Compare the notes with your course materials and current local guidance.",
+    title: "How the content is written",
+    text: "Questions and notes are drafted with the help of AI tools and have not been reviewed by a qualified doctor. Use them alongside your lectures and current local guidance.",
   },
   {
-    title: "How to contact Bambo",
-    text: "Students can use the contact form to send feedback, report issues, request topics, or suggest corrections.",
+    title: "How to reach us",
+    text: "Use the contact form or email bamboexam@gmail.com for feedback, corrections, topic requests or problems with your account.",
   },
 ];
 
@@ -264,7 +264,7 @@ function AboutPage() {
   const navigate = useNavigate();
   usePageMetadata(
     "About Bambo Exam Practice | Bambo",
-    "Learn how Bambo Exam Practice supports LASUCOM students with curriculum-aligned questions, quick reviews, and checked study content.",
+    "Who runs Bambo, what it offers LASUCOM and other medical students, how the content is written, and how to report a mistake.",
   );
 
   return (
@@ -295,12 +295,13 @@ function AboutPage() {
 
           <section className="about-hero" style={S.hero}>
             <span style={S.eyebrow}>About Bambo Exam Practice</span>
-            <h1 style={S.title}>Exam preparation built for LASUCOM students.</h1>
+            <h1 style={S.title}>Practice questions made by a medical student, for medical students.</h1>
             <p style={S.subtitle}>
-              Bambo Exam Practice is a study-support platform for LASUCOM
-              students. It provides topic-based questions, quick reviews,
-              explanations, and progress tracking to make exam preparation more
-              organised and measurable.
+              Revising for medical exams usually means juggling lecture slides,
+              past questions and notes, with no easy way to tell which topics
+              you actually know. Bambo puts
+              questions, explanations and short notes for each topic in one
+              place, and keeps track of what you get wrong.
             </p>
 
             <div style={S.actions}>
@@ -325,15 +326,17 @@ function AboutPage() {
           </section>
 
           <section style={S.statement}>
-            <h2 style={S.sectionTitle}>Our mission</h2>
+            <h2 style={S.sectionTitle}>Why it exists</h2>
             <p style={S.sectionText}>
-              Bambo exists to make LASUCOM exam preparation more accessible,
-              focused, and easier to track. The goal is to help students revise
-              actively, identify weak areas, and build confidence before exams.
+              Reading notes over and over feels like studying, but exams ask you
+              to recall and apply what you know. Bambo is built around answering
+              questions, understanding why each option is right or wrong, and
+              coming back to your mistakes. It is free to start, and the public
+              material is open to anyone.
             </p>
           </section>
 
-          <section id="editorial" style={S.statement}><h2 style={S.sectionTitle}>Sources, scope and corrections</h2><p style={S.sectionText}>Bambo is an independent student-led resource, not an official LASUCOM publication or an examination board. Articles explain selected concepts rather than covering an entire syllabus. References identify external reading; they do not imply endorsement of Bambo.</p><p style={S.sectionText}>The public notes are AI-assisted and are not independently medically reviewed. Use them alongside supervised teaching and current local guidance. Each article stores its own editorial update date; dates do not refresh automatically. An update is not certification of clinical accuracy. We do not display an original publication date or a clinical review date where these have not been documented. Bambo is the public author and operator name. No professional qualification or institutional endorsement is implied.</p><p style={S.sectionText}>To report a correction, send the article title, the statement you question and a supporting source through the <Link to="/contact">contact form</Link> or email <a href="mailto:AdebamboMichael29@gmail.com">AdebamboMichael29@gmail.com</a>. Bambo can then investigate and revise the affected explanation.</p></section>
+          <section id="editorial" style={S.statement}><h2 style={S.sectionTitle}>Sources, limits and corrections</h2><p style={S.sectionText}>Bambo is an independent student project. It is not published by LASUCOM or any examination body, and it does not cover the whole syllabus, so check your course outline for what you need.</p><p style={S.sectionText}>The notes are written with AI assistance and have not been reviewed by a qualified doctor. Each review lists the references it draws on, and those organisations do not endorse Bambo. The date on a review shows when it was last edited, not that it was clinically checked. "Bambo" is used as the author name; no professional qualification is claimed.</p><p style={S.sectionText}>If you spot a mistake, send the review title, the sentence you think is wrong and a source through the <Link to="/contact">contact form</Link> or to <a href="mailto:bamboexam@gmail.com">bamboexam@gmail.com</a>. Corrections are made as soon as they are confirmed.</p></section>
           <section style={S.infoGrid}>
             {TRUST_POINTS.map((item) => (
               <article style={S.infoCard} key={item.title}>

@@ -126,7 +126,7 @@ function ContactPage() {
             style={S.layout}
           >
             <div className="contact-info-card" style={S.infoCard}>
-              <h2 style={S.infoTitle}>How we can help</h2><p className="study-contact">Email: <a href="mailto:AdebamboMichael29@gmail.com">AdebamboMichael29@gmail.com</a></p>
+              <h2 style={S.infoTitle}>How we can help</h2><p className="study-contact">Email: <a href="mailto:bamboexam@gmail.com">bamboexam@gmail.com</a></p>
 
               <div style={S.infoList}>
                 {[

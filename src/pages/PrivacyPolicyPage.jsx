@@ -169,7 +169,7 @@ function PrivacyPolicyPage() {
 
             <Section title="Contact">
               For questions about this Privacy Policy or the platform, please
-              use the <Link to="/contact">Contact Us page</Link> or email <a href="mailto:AdebamboMichael29@gmail.com">AdebamboMichael29@gmail.com</a>.
+              use the <Link to="/contact">Contact Us page</Link> or email <a href="mailto:bamboexam@gmail.com">bamboexam@gmail.com</a>.
             </Section>
           </article>
         </div>

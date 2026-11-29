@@ -105,6 +105,11 @@
       "source": "/quick-reviews/anaemia-structured-approach.html",
       "destination": "/quick-reviews/anaemia-structured-approach",
       "permanent": true
+    },
+    {
+      "source": "/study-guide.html",
+      "destination": "/study-guide",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -115,6 +120,42 @@
     {
       "source": "/sample-questions",
       "destination": "/sample-questions.html"
+    },
+    {
+      "source": "/study-guide",
+      "destination": "/study-guide.html"
+    },
+    {
+      "source": "/quick-reviews/severe-malaria-children",
+      "destination": "/quick-reviews/severe-malaria-children.html"
+    },
+    {
+      "source": "/quick-reviews/sickle-cell-painful-crisis",
+      "destination": "/quick-reviews/sickle-cell-painful-crisis.html"
+    },
+    {
+      "source": "/quick-reviews/pre-eclampsia-eclampsia",
+      "destination": "/quick-reviews/pre-eclampsia-eclampsia.html"
+    },
+    {
+      "source": "/quick-reviews/neonatal-jaundice",
+      "destination": "/quick-reviews/neonatal-jaundice.html"
+    },
+    {
+      "source": "/quick-reviews/diabetic-ketoacidosis",
+      "destination": "/quick-reviews/diabetic-ketoacidosis.html"
+    },
+    {
+      "source": "/quick-reviews/typhoid-fever-diagnosis",
+      "destination": "/quick-reviews/typhoid-fever-diagnosis.html"
+    },
+    {
+      "source": "/quick-reviews/acid-base-abg-interpretation",
+      "destination": "/quick-reviews/acid-base-abg-interpretation.html"
+    },
+    {
+      "source": "/quick-reviews/shock-types-assessment",
+      "destination": "/quick-reviews/shock-types-assessment.html"
     },
     {
       "source": "/about",

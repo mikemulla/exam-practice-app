@@ -371,15 +371,14 @@ export default function PublicQuickReviewsPage() {
 
             <p style={S.eyebrow}>Quick Reviews</p>
             <h1 style={S.heading}>
-              Clear, focused reviews for better exam preparation.
+              Short notes on the topics that keep coming up in exams.
             </h1>
             <p style={S.subheading}>
-              Explore original study articles covering important concepts,
-              practical diagnostic frameworks, and exam-focused explanations. No
-              account is required.
+              Each one takes a few minutes to read. They are free and you do
+              not need an account.
             </p>
 
-            <div className="study-library-intro"><p>Each review includes a worked example, a comparison table and references for further reading. Read for understanding, then test recall by explaining the case before checking its reasoning.</p><p>Start with <Link to="/quick-reviews/cardiac-output-physiology">cardiac output</Link> for core physiology, <Link to="/quick-reviews/acute-kidney-injury">acute kidney injury</Link> for diagnostic frameworks, or <Link to="/sample-questions">worked questions</Link> to find a topic to revisit.</p></div>
+            <div className="study-library-intro"><p>Every review ends with a short case where a student gets something wrong. Try to spot the mistake yourself before you read the explanation.</p><p>Not sure where to start? Try <Link to="/quick-reviews/severe-malaria-children">severe malaria in children</Link>, <Link to="/quick-reviews/acid-base-abg-interpretation">reading a blood gas</Link>, or the <Link to="/sample-questions">sample questions</Link> to find your weak spots. The <Link to="/study-guide">study guide</Link> explains how to use them.</p></div>
             <div style={S.statsRow}>
               <div style={S.statItem}>
                 <span style={S.statValue}>{publicReviews.length}</span>

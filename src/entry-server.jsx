@@ -10,6 +10,7 @@ import TermsPage from "./pages/TermsPage";
 import PublicQuickReviewsPage from "./pages/PublicQuickReviewsPage";
 import PublicQuickReviewDetailPage from "./pages/PublicQuickReviewDetailPage";
 import SampleQuestionsPage from "./pages/SampleQuestionsPage";
+import StudyGuidePage from "./pages/StudyGuidePage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export function render(path) {
@@ -23,6 +24,7 @@ export function render(path) {
       <Route path="/quick-reviews" element={<PublicQuickReviewsPage />} />
       <Route path="/quick-reviews/:slug" element={<PublicQuickReviewDetailPage />} />
       <Route path="/sample-questions" element={<SampleQuestionsPage />} />
+      <Route path="/study-guide" element={<StudyGuidePage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route></Routes>
   </DarkModeProvider></StaticRouter>);

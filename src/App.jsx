@@ -39,6 +39,7 @@ import PublicLayout from "./components/PublicLayout";
 import PublicQuickReviewsPage from "./pages/PublicQuickReviewsPage";
 import PublicQuickReviewDetailPage from "./pages/PublicQuickReviewDetailPage";
 import SampleQuestionsPage from "./pages/SampleQuestionsPage";
+import StudyGuidePage from "./pages/StudyGuidePage";
 
 export function AppRoutes() {
   return (
@@ -59,6 +60,7 @@ export function AppRoutes() {
           element={<PublicQuickReviewDetailPage />}
         />
         <Route path="/sample-questions" element={<SampleQuestionsPage />} />
+        <Route path="/study-guide" element={<StudyGuidePage />} />
         </Route>
         <Route path="/admin-login" element={<AdminLoginPage />} />
         <Route path="/user-login" element={<UserLoginPage />} />
