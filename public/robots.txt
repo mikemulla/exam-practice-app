@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bambo-app.vercel.app/sitemap.xml
+Sitemap: https://www.bamboapp.me/sitemap.xml

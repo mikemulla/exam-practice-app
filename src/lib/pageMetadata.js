@@ -1,6 +1,6 @@
 import { publicReviews } from "../data/publicReviews.js";
 
-export const SITE_URL = "https://bambo-app.vercel.app";
+export const SITE_URL = "https://www.bamboapp.me";
 const pages = {
   "/": ["Bambo Exam Practice | Free Medical Study Questions", "Learn medical concepts with public study reviews, worked questions and practical revision guidance. Practise independently before creating a Bambo account."],
   "/quick-reviews": ["Free Medical Quick Reviews | Bambo", "Explore medical study reviews with worked examples, comparison tables, references and questions for active recall."],
