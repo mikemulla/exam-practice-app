@@ -161,6 +161,7 @@ export default function StudentHeader({ active }) {
                 {iosHelp && (
                   <p className="db-menu-help">On iPhone: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.</p>
                 )}
+                <button type="button" role="menuitem" onClick={() => go("/settings")}>Settings &amp; class level</button>
                 <button type="button" role="menuitem" onClick={() => go("/user-dashboard?tour=1")}>App tour</button>
                 <button type="button" role="menuitem" onClick={() => go("/")}>Public homepage</button>
                 <button type="button" role="menuitem" className="db-danger" onClick={logout}>Log out</button>

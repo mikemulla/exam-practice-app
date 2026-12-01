@@ -162,7 +162,7 @@ textarea.adm-in { padding: 10px 12px; line-height: 1.5; resize: vertical; min-he
 
 /* ---- Side panel ---- */
 .adm-panel { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 20px; }
-.adm-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(400px, 100vw); max-width: none; overflow-y: auto; border-radius: 16px 0 0 16px; z-index: 35; box-shadow: -18px 0 40px rgba(15,23,42,.16); }
+.adm-drawer { position: fixed; top: 0; right: 0; height: 100vh; height: 100dvh; width: min(400px, 100vw); max-width: none; overflow-y: auto; border-radius: 16px 0 0 16px; z-index: 45; box-shadow: -18px 0 40px rgba(15,23,42,.16); }
 .adm-clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ---- Modal ---- */
@@ -214,3 +214,8 @@ textarea.adm-in { padding: 10px 12px; line-height: 1.5; resize: vertical; min-he
   .adm-login-art { padding: 32px 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .adm-side { transition: none; } }
+
+/* Student drawer: sits above the mobile top bar; close button stays visible while scrolling. */
+.adm-drawer-back { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 44; }
+.adm-drawer-top { position: sticky; top: -20px; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -20px -20px 12px; padding: 12px 14px 12px 20px; background: #fff; border-bottom: 1px solid rgba(15,23,42,.08); }
+.adm-drawer-top .adm-drawer-x { min-width: 40px; min-height: 40px; font-size: 18px; }

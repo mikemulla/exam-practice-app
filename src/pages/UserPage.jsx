@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
@@ -19,8 +19,24 @@ export default function UserPage() {
   const [topicsBySubject, setTopicsBySubject] = useState({});
   const [bySubject, setBySubject] = useState({});
   const [query, setQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [levels, setLevels] = useState([]);
+  const [loadedLevel, setLoadedLevel] = useState(null);
   const [error, setError] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const ownLevel = Number(userInfo.level) || null;
+  const requested = Number(searchParams.get("level"));
+  const level = requested && ownLevel && requested <= ownLevel ? requested : ownLevel;
+  const isLoading = loadedLevel !== level;
+  const revising = Boolean(level && ownLevel && level < ownLevel);
+
+  // Which levels this student can open (their own and earlier).
+  useEffect(() => {
+    let cancelled = false;
+    api.get("/api/subjects/levels", { _tokenType: "user" })
+      .then((res) => { if (!cancelled) setLevels(Array.isArray(res.data?.levels) ? res.data.levels : []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +44,7 @@ export default function UserPage() {
     (async () => {
       try {
         const [subjectsRes, summaryRes] = await Promise.all([
-          api.get("/api/subjects?limit=100", opts),
+          api.get(`/api/subjects?limit=100${level ? `&level=${level}` : ""}`, opts),
           api.get("/api/results/me/summary", opts).catch(() => ({ data: {} })),
         ]);
         const list = listOf(subjectsRes.data, "subjects");
@@ -44,17 +60,23 @@ export default function UserPage() {
         setSubjects(list);
         setTopicsBySubject(Object.fromEntries(topicLists));
         setBySubject(summaryRes.data?.bySubject || {});
+        setError("");
       } catch (err) {
         console.error("Error loading subjects:", err);
         if (!cancelled) setError("We couldn't load your subjects. Check your connection and try again.");
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setLoadedLevel(level);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [level]);
+
+  const chooseLevel = (next) => {
+    setQuery("");
+    setSearchParams(next === ownLevel ? {} : { level: String(next) });
+  };
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -63,19 +85,48 @@ export default function UserPage() {
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
   }, [subjects, query]);
 
-  if (isLoading) return <BamboLoader message="Loading your subjects" />;
+  if (isLoading && loadedLevel === null) return <BamboLoader message="Loading your subjects" />;
 
-  const classLabel = [userInfo.course?.name, userInfo.level ? `${userInfo.level} Level` : null].filter(Boolean).join(" · ");
+  const classLabel = [userInfo.course?.name, ownLevel ? `${ownLevel} Level` : null].filter(Boolean).join(" · ");
 
   return (
     <div className="db">
       <StudentHeader active="subjects" />
       <main className="st-main">
         <div className="st-head">
-          <div>
-            {classLabel && <p className="db-eyebrow">{classLabel}</p>}
-            <h1 className="st-h1">Subjects</h1>
-            <p className="st-sub">Choose a subject to see its topics, practise tests and quick reviews.</p>
+          <div style={{ flex: "1 1 100%", minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              {classLabel && <p className="db-eyebrow" style={{ margin: 0 }}>{classLabel}</p>}
+              {levels.length > 1 && (
+                <label style={{ position: "relative", display: "inline-flex", alignItems: "center", marginLeft: "auto" }}>
+                  <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Choose a level to revise</span>
+                  <select
+                    value={level || ""}
+                    onChange={(e) => chooseLevel(Number(e.target.value))}
+                    style={{
+                      appearance: "none", WebkitAppearance: "none", cursor: "pointer",
+                      font: "700 14px Inter, sans-serif", color: revising ? "#fff" : "#185FA5",
+                      background: revising ? "#185FA5" : "rgba(24,95,165,.08)",
+                      border: "1px solid rgba(24,95,165,.35)", borderRadius: 999,
+                      padding: "8px 34px 8px 14px",
+                    }}
+                  >
+                    {levels.map((l) => (
+                      <option key={l.level} value={l.level} style={{ color: "#14182A", background: "#fff" }}>
+                        {l.current ? `${l.level}L · your level` : `Revise ${l.level}L (${l.subjects} subject${l.subjects === 1 ? "" : "s"})`}
+                      </option>
+                    ))}
+                  </select>
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={revising ? "#fff" : "#185FA5"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", right: 12, pointerEvents: "none" }}><path d="m6 9 6 6 6-6" /></svg>
+                </label>
+              )}
+            </div>
+            <h1 className="st-h1">{revising ? `${level} Level subjects` : "Subjects"}</h1>
+            <p className="st-sub">
+              {revising
+                ? "Revising an earlier year. Your scores here count towards your own progress, not any leaderboard."
+                : "Choose a subject to see its topics, practise tests and quick reviews."}
+            </p>
           </div>
           <button type="button" className="st-btn st-btn-outline" onClick={() => navigate("/request-subject")}>
             Request a subject
@@ -94,11 +145,11 @@ export default function UserPage() {
 
         {!error && subjects.length === 0 ? (
           <div className="st-panel st-empty">
-            <p style={{ margin: 0 }}>There are no subjects for your course and level yet.</p>
+            <p style={{ margin: 0 }}>{revising ? `There are no ${level}L subjects for your course yet.` : "There are no subjects for your course and level yet."}</p>
             <div><button type="button" className="st-btn" onClick={() => navigate("/request-subject")}>Request a subject</button></div>
           </div>
         ) : (
-          <div className="db-grid-3">
+          <div className="db-grid-3" style={{ opacity: isLoading ? 0.5 : 1, transition: "opacity .2s" }}>
             {shown.map((s) => {
               const topics = topicsBySubject[s._id] || [];
               const questionTotal = topics.reduce((n, t) => n + Number(t.questionCount || 0), 0);

@@ -175,6 +175,7 @@ export default function UserDashboardPage() {
   const [discarding, setDiscarding] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [earlierLevels, setEarlierLevels] = useState([]);
   const [badgePopup, setBadgePopup] = useState(() => {
     try {
       const stored = sessionStorage.getItem("newBadge");
@@ -201,7 +202,8 @@ export default function UserDashboardPage() {
       api.get("/api/tests/active", opts),
       api.get("/api/tests/mistakes", opts),
       api.get(`/api/tests/review?tz=${new Date().getTimezoneOffset()}`, opts),
-    ]).then(([sum, hist, bad, subs, lb, act, mis, rev]) => {
+      api.get("/api/subjects/levels", opts),
+    ]).then(([sum, hist, bad, subs, lb, act, mis, rev, lev]) => {
       if (cancelled) return;
       if (sum.status === "fulfilled") setSummary(normalizeSummary(sum.value.data));
       if (hist.status === "fulfilled") setResults(safeArray(hist.value.data));
@@ -211,6 +213,7 @@ export default function UserDashboardPage() {
       if (act.status === "fulfilled") setActive(act.value.data?.active || null);
       if (mis.status === "fulfilled") setMistakeCount(Number(mis.value.data?.total || 0));
       if (rev.status === "fulfilled") setDueToday(Number(rev.value.data?.dueToday || 0));
+      if (lev.status === "fulfilled") setEarlierLevels(safeArray(lev.value.data?.levels).filter((l) => !l.current && l.subjects > 0));
       setIsLoading(false);
     });
     return () => { cancelled = true; };
@@ -583,6 +586,23 @@ export default function UserDashboardPage() {
                 </div>
               )}
             </section>
+
+            {earlierLevels.length > 0 && (
+              <section className="db-card" aria-label="Revise earlier years">
+                <div className="db-card-head">
+                  <h2 className="db-h2">Revise earlier years</h2>
+                </div>
+                <p className="db-small" style={{ marginTop: 0 }}>Go back over topics from past levels or take their tests. These don't count towards leaderboards.</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {earlierLevels.map((l) => (
+                    <button key={l.level} type="button" className="db-subject" style={{ flex: "0 1 auto", padding: "12px 18px" }} onClick={() => navigate(`/user?level=${l.level}`)}>
+                      <strong>{l.level} Level</strong>
+                      <span className="db-small">{l.subjects} subject{l.subjects === 1 ? "" : "s"}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {badges.length > 0 && (
               <section className="db-card" aria-label="Achievements">

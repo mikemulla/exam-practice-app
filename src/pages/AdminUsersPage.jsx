@@ -16,6 +16,11 @@ const CHIPS = [
 ];
 
 function StudentPanel({ id, onClose, onChanged, toast, onEmail }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const [d, setD] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,17 +68,19 @@ function StudentPanel({ id, onClose, onChanged, toast, onEmail }) {
   };
 
   return (
+    <>
+    <div className="adm-drawer-back" onClick={onClose} aria-hidden="true" />
     <aside className="adm-card adm-panel adm-drawer" aria-label="Selected student">
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+      <div className="adm-drawer-top">
         <h2 className="adm-sr">Student details</h2>
-        <span />
-        <button type="button" className="adm-btn sm ghost" onClick={onClose} aria-label="Close student details">✕</button>
+        <strong style={{ fontSize: 14, color: "var(--adm-muted, #64748B)" }}>Student</strong>
+        <button type="button" className="adm-btn sm ghost adm-drawer-x" onClick={onClose} aria-label="Close student details">✕</button>
       </div>
       {error && <div className="adm-note bad">{error}</div>}
       {!d && !error && <p className="adm-empty">Loading…</p>}
       {d && (
         <>
-          <div className="adm-person" style={{ marginTop: -18 }}>
+          <div className="adm-person">
             <span className="adm-avatar lg">{initials(d.fullName)}{d.status === "online" && <span className="on" />}</span>
             <span><b style={{ fontSize: 17 }}>{d.fullName}</b><small>{d.course?.name || "No course"} · {d.level} Level</small><small>{d.email}</small></span>
           </div>
@@ -128,6 +135,7 @@ function StudentPanel({ id, onClose, onChanged, toast, onEmail }) {
         </>
       )}
     </aside>
+    </>
   );
 }
 

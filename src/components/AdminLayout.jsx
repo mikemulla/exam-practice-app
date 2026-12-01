@@ -15,6 +15,7 @@ const I = {
   flag: "M4 21V4h12l-1 4 1 4H4",
   bell: "M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0",
   mail: "M3 5h18v14H3zM3 7l9 6 9-6",
+  trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3",
 };
 const Icon = ({ d }) => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -24,6 +25,7 @@ const NAV = [
   { to: "/admin", label: "Overview", icon: I.home, end: true },
   { head: "Students" },
   { to: "/admin-users", label: "Students", icon: I.users },
+  { to: "/admin-leaderboard", label: "Leaderboard", icon: I.trophy },
   { to: "/admin-requests", label: "Subject requests", icon: I.inbox, badge: "requests" },
   { head: "Content" },
   { to: "/admin-courses", label: "Courses & subjects", icon: I.book },

@@ -3,6 +3,8 @@ import RouteMetadata from "./components/RouteMetadata";
 import HomePage from "./pages/HomePage";
 import AdminPage from "./pages/AdminPage";
 import UserPage from "./pages/UserPage";
+import SettingsPage from "./pages/SettingsPage";
+import AdminLeaderboardPage from "./pages/AdminLeaderboardPage";
 import AddQuestionPage from "./pages/AddQuestionPage";
 import ManageQuestionsPage from "./pages/ManageQuestionsPage";
 import SubjectTestPage from "./pages/SubjectTestPage";
@@ -75,6 +77,22 @@ export function AppRoutes() {
             <ProtectedUserRoute>
               <UserDashboardPage />
             </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedUserRoute>
+              <SettingsPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/admin-leaderboard"
+          element={
+            <ProtectedAdminRoute>
+              <AdminLeaderboardPage />
+            </ProtectedAdminRoute>
           }
         />
         <Route

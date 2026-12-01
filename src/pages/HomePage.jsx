@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { hasStudentSession } from "../lib/session";
 import usePageMetadata from "../hooks/usePageMetadata";
-import { publicReviews } from "../data/publicReviews";
+import { publicReviews, sampleQuestions } from "../data/publicReviews";
 import "../styles/home.css";
 
 const FEATURED_SLUGS = [
@@ -79,7 +79,7 @@ function HomePage() {
                 Check it out →
               </Link>
               <Link className="hm-btn hm-btn-secondary" to="/sample-questions">
-                Try 10 sample questions
+                Try {sampleQuestions.length} sample questions
               </Link>
             </div>
             <p className="hm-note">
