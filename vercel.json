@@ -364,6 +364,14 @@
     {
       "source": "/admin-digest",
       "destination": "/app-shell.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-leaderboard",
+      "destination": "/app-shell.html"
     }
   ],
   "headers": [
@@ -675,6 +683,24 @@
     },
     {
       "source": "/admin-digest",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/settings",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/admin-leaderboard",
       "headers": [
         {
           "key": "X-Robots-Tag",
