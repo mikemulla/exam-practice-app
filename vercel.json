@@ -372,6 +372,10 @@
     {
       "source": "/admin-leaderboard",
       "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-pictures",
+      "destination": "/app-shell.html"
     }
   ],
   "headers": [
@@ -701,6 +705,15 @@
     },
     {
       "source": "/admin-leaderboard",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/admin-pictures",
       "headers": [
         {
           "key": "X-Robots-Tag",

@@ -216,18 +216,28 @@ function SubjectTestPage() {
         setSheet(null);
         setPhase((data.questions || []).length ? "test" : "error");
         if (!(data.questions || []).length) setLoadError("There are no questions in this test yet.");
-        // Load pictures in small batches in the background.
-        const withImages = (data.questions || []).filter((q) => q.hasImage);
-        for (let i = 0; i < withImages.length && !cancelled; i += 5) {
+        // Load pictures in small batches in the background. Questions that share a
+        // library picture have the same imageKey, so that picture is fetched only once.
+        const groups = new Map();
+        for (const q of data.questions || []) {
+          if (!q.hasImage) continue;
+          const key = q.imageKey || q._id;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(q._id);
+        }
+        const toLoad = [...groups.values()];
+        for (let i = 0; i < toLoad.length && !cancelled; i += 5) {
           const batch = await Promise.all(
-            withImages.slice(i, i + 5).map((q) =>
+            toLoad.slice(i, i + 5).map((ids) =>
               api
-                .get(`/api/questions/${q._id}/image`, opts)
-                .then((res) => [q._id, toImageSrc(res.data?.imageData, res.data?.imageContentType)])
-                .catch(() => [q._id, ""]),
+                .get(`/api/questions/${ids[0]}/image`, opts)
+                .then((res) => [ids, toImageSrc(res.data?.imageData, res.data?.imageContentType)])
+                .catch(() => [ids, ""]),
             ),
           );
-          if (!cancelled) setImages((prev) => ({ ...prev, ...Object.fromEntries(batch.filter(([, src]) => src)) }));
+          const loaded = {};
+          for (const [ids, src] of batch) if (src) for (const id of ids) loaded[id] = src;
+          if (!cancelled) setImages((prev) => ({ ...prev, ...loaded }));
         }
       } catch (err) {
         if (cancelled) return;

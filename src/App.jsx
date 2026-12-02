@@ -5,6 +5,7 @@ import AdminPage from "./pages/AdminPage";
 import UserPage from "./pages/UserPage";
 import SettingsPage from "./pages/SettingsPage";
 import AdminLeaderboardPage from "./pages/AdminLeaderboardPage";
+import AdminPicturesPage from "./pages/AdminPicturesPage";
 import AddQuestionPage from "./pages/AddQuestionPage";
 import ManageQuestionsPage from "./pages/ManageQuestionsPage";
 import SubjectTestPage from "./pages/SubjectTestPage";
@@ -92,6 +93,14 @@ export function AppRoutes() {
           element={
             <ProtectedAdminRoute>
               <AdminLeaderboardPage />
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin-pictures"
+          element={
+            <ProtectedAdminRoute>
+              <AdminPicturesPage />
             </ProtectedAdminRoute>
           }
         />

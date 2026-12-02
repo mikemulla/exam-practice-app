@@ -6,6 +6,7 @@ import { useToast } from "../lib/useToast";
 import { ADMIN, errorText, idOf, listOf, num } from "../lib/adminKit";
 import { useSubjectPicker } from "../lib/useSubjectPicker";
 import PickerFields from "../components/PickerFields";
+import { pictureName } from "../lib/pictureNames";
 
 const PAGE = 50;
 const imageSrc = (data, type) => (!data || !type ? "" : String(data).startsWith("data:") ? data : `data:${type};base64,${data}`);
@@ -18,6 +19,7 @@ function Editor({ q, onSaved, onCancel, onDeleted, toast }) {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState("");
   const [removeImage, setRemoveImage] = useState(false);
+  const [libName, setLibName] = useState(q.imageName || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -57,10 +59,13 @@ function Editor({ q, onSaved, onCancel, onDeleted, toast }) {
       fd.append("correctAnswer", cleaned[correct]);
       fd.append("explanation", explanation.trim());
       if (image) fd.append("image", image);
+      const nextName = pictureName(libName);
+      const libChanged = nextName !== (q.imageName || "");
+      if (!image && !removeImage && libChanged) fd.append("imageName", nextName);
       if (removeImage) fd.append("removeImage", "true");
       await api.put(`/api/questions/${q._id}`, fd, ADMIN);
       toast("Question saved");
-      onSaved({ ...q, questionText: text.trim(), options: cleaned, correctAnswer: cleaned[correct], explanation: explanation.trim(), hasImage: removeImage ? false : q.hasImage || Boolean(image) });
+      onSaved({ ...q, questionText: text.trim(), options: cleaned, correctAnswer: cleaned[correct], explanation: explanation.trim(), hasImage: removeImage ? false : image ? true : libChanged ? Boolean(nextName) : q.hasImage, imageName: removeImage || image ? "" : nextName });
     } catch (err) {
       setError(errorText(err, "Couldn't save the question."));
       setSaving(false);
@@ -99,8 +104,13 @@ function Editor({ q, onSaved, onCancel, onDeleted, toast }) {
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         {preview && !removeImage && <img src={preview} alt="Question picture" style={{ maxHeight: 110, maxWidth: 220, borderRadius: 10, border: "1px solid #e4e8ee" }} />}
         <label className="adm-btn sm" style={{ cursor: "pointer" }}>{preview && !removeImage ? "Change picture" : "Add picture"}<input type="file" accept="image/jpeg,image/png,image/webp" className="adm-sr" onChange={(e) => pickImage(e.target.files?.[0])} /></label>
-        {preview && !removeImage && <button type="button" className="adm-btn sm ghost" onClick={() => { setRemoveImage(true); setImage(null); }}>Remove picture</button>}
+        {preview && !removeImage && <button type="button" className="adm-btn sm ghost" onClick={() => { setRemoveImage(true); setImage(null); setLibName(""); }}>Remove picture</button>}
       </div>
+      {!image && !removeImage && (
+        <label className="adm-field">Or use a picture from the library (name)
+          <input className="adm-in" value={libName} placeholder="e.g. anat-b3-histo-07" onChange={(e) => setLibName(e.target.value)} style={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 13 }} />
+        </label>
+      )}
       {error && <div className="adm-note bad" role="alert">{error}</div>}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button type="button" className="adm-btn danger" onClick={remove}>Delete</button>
@@ -241,7 +251,7 @@ export default function ManageQuestionsPage() {
                           {(q.options || []).map((o, i) => (
                             <span key={i} style={{ fontSize: 13, padding: "4px 10px", borderRadius: 8, background: o === q.correctAnswer ? "#dcfce7" : "#f1f5f9", color: o === q.correctAnswer ? "#166534" : "#334155", fontWeight: o === q.correctAnswer ? 700 : 500 }}>{o}</span>
                           ))}
-                          {q.hasImage && <span className="adm-pill info">Has picture</span>}
+                          {q.hasImage && <span className="adm-pill info">{q.imageName ? `Picture: ${q.imageName}` : "Has picture"}</span>}
                           {reported[q._id] && <Link to="/admin-reports" className="adm-pill warn">Reported {reported[q._id]}×</Link>}
                         </div>
                       </>

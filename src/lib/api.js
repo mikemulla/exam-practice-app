@@ -18,6 +18,7 @@ const ADMIN_ROUTE_PATTERNS = [
   "/api/users/admin",
   "/api/notifications",
   "/api/reports/admin",
+  "/api/question-images/admin",
 ];
 
 const ADMIN_MUTATION_ROUTES = [
@@ -41,7 +42,7 @@ function normalizeUrl(url = "") {
     if (url.startsWith("http")) {
       return new URL(url).pathname;
     }
-  } catch (_error) {
+  } catch {
     return url;
   }
 

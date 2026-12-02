@@ -16,6 +16,7 @@ const I = {
   bell: "M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0",
   mail: "M3 5h18v14H3zM3 7l9 6 9-6",
   trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
 };
 const Icon = ({ d }) => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -31,6 +32,7 @@ const NAV = [
   { to: "/admin-courses", label: "Courses & subjects", icon: I.book },
   { to: "/manage-questions", label: "Questions", icon: I.q },
   { to: "/add-question", label: "Add questions", icon: I.plus },
+  { to: "/admin-pictures", label: "Pictures", icon: I.image },
   { to: "/admin-quick-reviews", label: "Quick reviews", icon: I.list },
   { to: "/admin-reports", label: "Reported questions", icon: I.flag, badge: "reports" },
   { head: "Messages" },

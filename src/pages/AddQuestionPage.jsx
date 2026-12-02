@@ -6,6 +6,7 @@ import PickerFields from "../components/PickerFields";
 import { useToast } from "../lib/useToast";
 import { useSubjectPicker } from "../lib/useSubjectPicker";
 import { ADMIN, errorText, listOf } from "../lib/adminKit";
+import { pictureName } from "../lib/pictureNames";
 
 const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").replace(/[^\p{L}\p{N} ]/gu, "").trim();
 const LETTERS = "ABCDEF";
@@ -130,7 +131,7 @@ function BulkImport({ subjectId, topicId, onSaved, toast }) {
       try {
         for (let p = 1; p <= 20; p += 1) {
           const r = await api.get(`/api/questions/admin/all?subjectId=${subjectId}&topicId=${topicId}&page=${p}&limit=100`, ADMIN);
-          listOf(r.data, "questions").forEach((q) => seen.add(norm(q.questionText)));
+          listOf(r.data, "questions").forEach((q) => seen.add(`${norm(q.questionText)}|${q.imageName || ""}`));
           if (p >= (r.data.totalPages || 1)) break;
         }
       } catch {
@@ -161,6 +162,7 @@ function BulkImport({ subjectId, topicId, onSaved, toast }) {
       const options = Array.isArray(it?.options) ? it.options.map((o) => String(o ?? "").trim()) : [];
       const answer = String(it?.correctAnswer ?? "").trim();
       const explanation = String(it?.explanation || "").trim();
+      const imageName = pictureName(it?.imageName || it?.image || "");
       let why = "";
       if (!q) why = "it has no question text";
       else if (q.length > 2000) why = "the question is over 2,000 characters";
@@ -169,13 +171,31 @@ function BulkImport({ subjectId, topicId, onSaved, toast }) {
       else if (!options.includes(answer)) why = `the correct answer "${answer || "(blank)"}" isn't one of its options`;
       else if (!explanation) why = "it has no explanation";
       if (why) return problems.push({ n, why });
-      const key = norm(q);
+      // The same question text can be asked about different pictures.
+      const key = `${norm(q)}|${imageName}`;
       if (inFile.has(key) || existing?.has(key)) return dupes.push(n);
       inFile.add(key);
-      ready.push({ topicId, questionText: q, options, correctAnswer: answer, explanation });
+      ready.push({ topicId, questionText: q, options, correctAnswer: answer, explanation, ...(imageName ? { imageName } : {}), n });
     });
     return { total: items.length, ready, dupes, problems };
   }, [raw, existing, topicId]);
+
+  // Every picture name in the file must already be in the picture library.
+  const picKey = check?.ready ? [...new Set(check.ready.map((r) => r.imageName).filter(Boolean))].sort().join(",") : "";
+  const [picCheck, setPicCheck] = useState({ key: "", missing: [] });
+  useEffect(() => {
+    if (!picKey) return undefined;
+    let alive = true;
+    api.post("/api/question-images/admin/check", { names: picKey.split(",") }, ADMIN)
+      .then((r) => alive && setPicCheck({ key: picKey, missing: r.data?.missing || [] }))
+      .catch(() => alive && setPicCheck({ key: picKey, missing: [], failed: true }));
+    return () => { alive = false; };
+  }, [picKey]);
+  const picsChecked = !picKey || picCheck.key === picKey;
+  const missingPics = new Set(picsChecked && picKey ? picCheck.missing : []);
+  const toImport = (check?.ready || []).filter((r) => !missingPics.has(r.imageName)).map((r) => { const item = { ...r }; delete item.n; return item; });
+  const picProblems = (check?.ready || []).filter((r) => missingPics.has(r.imageName)).map((r) => ({ n: r.n, why: `its picture "${r.imageName}" isn't in the picture library yet` }));
+  const withPictures = (check?.ready || []).filter((r) => r.imageName).length;
 
   const loadFile = (file) => {
     if (!file) return;
@@ -185,13 +205,13 @@ function BulkImport({ subjectId, topicId, onSaved, toast }) {
   };
 
   const run = async () => {
-    if (!check?.ready?.length) return;
+    if (!toImport.length) return;
     setImporting(true);
     let done = 0;
     try {
-      for (let i = 0; i < check.ready.length; i += 100) {
-        await api.post("/api/questions/bulk", { subjectId, questions: check.ready.slice(i, i + 100) }, ADMIN);
-        done += Math.min(100, check.ready.length - i);
+      for (let i = 0; i < toImport.length; i += 100) {
+        await api.post("/api/questions/bulk", { subjectId, questions: toImport.slice(i, i + 100) }, ADMIN);
+        done += Math.min(100, toImport.length - i);
       }
       toast(`${done} questions imported`);
       setRaw("");
@@ -206,14 +226,14 @@ function BulkImport({ subjectId, topicId, onSaved, toast }) {
   return (
     <section className="adm-card" aria-label="Bulk import">
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
-        <div><h2>Bulk import</h2><p className="adm-sub">Paste a JSON list or upload a .json file · each item needs questionText, options, correctAnswer and explanation</p></div>
+        <div><h2>Bulk import</h2><p className="adm-sub">Paste a JSON list or upload a .json file · each item needs questionText, options, correctAnswer and explanation, plus an optional imageName from the Pictures page</p></div>
         <label className="adm-btn" style={{ cursor: "pointer" }}>Upload file<input type="file" accept=".json,application/json" className="adm-sr" onChange={(e) => loadFile(e.target.files?.[0])} /></label>
       </div>
       <div className="adm-row" style={{ marginTop: 14 }}>
         <label className="adm-field" style={{ flex: "1 1 380px" }}>Paste JSON
           <textarea className="adm-in" rows={12} value={raw} onChange={(e) => setRaw(e.target.value)} spellCheck={false}
             style={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 13 }}
-            placeholder={'[\n  {\n    "questionText": "…",\n    "options": ["…", "…", "…", "…"],\n    "correctAnswer": "…",\n    "explanation": "…"\n  }\n]'} />
+            placeholder={'[\n  {\n    "questionText": "…",\n    "options": ["…", "…", "…", "…"],\n    "correctAnswer": "…",\n    "explanation": "…",\n    "imageName": "optional-picture-name"\n  }\n]'} />
         </label>
         <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="adm-field">Check before importing</div>
@@ -222,15 +242,16 @@ function BulkImport({ subjectId, topicId, onSaved, toast }) {
           {check && !check.fatal && (
             <>
               <div className="adm-grid c3" style={{ gap: 10 }}>
-                <div className="adm-note ok"><b style={{ fontSize: 22, display: "block" }}>{check.ready.length}</b>ready</div>
+                <div className="adm-note ok"><b style={{ fontSize: 22, display: "block" }}>{toImport.length}</b>ready</div>
                 <div className="adm-note warn"><b style={{ fontSize: 22, display: "block" }}>{check.dupes.length}</b>already exist</div>
-                <div className="adm-note bad"><b style={{ fontSize: 22, display: "block" }}>{check.problems.length}</b>need fixing</div>
+                <div className="adm-note bad"><b style={{ fontSize: 22, display: "block" }}>{check.problems.length + picProblems.length}</b>need fixing</div>
               </div>
-              {check.problems.slice(0, 6).map((p) => <div key={p.n} className="adm-note bad"><strong>Item {p.n}:</strong> {p.why}.</div>)}
-              {check.problems.length > 6 && <p className="adm-sub">…and {check.problems.length - 6} more.</p>}
+              {[...check.problems, ...picProblems].sort((a, b) => a.n - b.n).slice(0, 6).map((p) => <div key={p.n} className="adm-note bad"><strong>Item {p.n}:</strong> {p.why}.</div>)}
+              {check.problems.length + picProblems.length > 6 && <p className="adm-sub">…and {check.problems.length + picProblems.length - 6} more.</p>}
+              {withPictures > 0 && <p className="adm-sub">{!picsChecked ? "Checking picture names…" : picCheck.failed ? "Couldn't check the picture names; the import will refuse any that are missing." : `${withPictures} question${withPictures === 1 ? " uses" : "s use"} library pictures.`}</p>}
               {check.dupes.length > 0 && <p className="adm-sub">Skipping items {check.dupes.slice(0, 12).join(", ")}{check.dupes.length > 12 ? "…" : ""}: the same question is already in this topic or earlier in the file.</p>}
-              <button type="button" className="adm-btn pri" style={{ alignSelf: "flex-start" }} disabled={!topicId || importing || !check.ready.length} onClick={run}>
-                {importing ? "Importing…" : `Import ${check.ready.length} question${check.ready.length === 1 ? "" : "s"}`}
+              <button type="button" className="adm-btn pri" style={{ alignSelf: "flex-start" }} disabled={!topicId || importing || !picsChecked || !toImport.length} onClick={run}>
+                {importing ? "Importing…" : `Import ${toImport.length} question${toImport.length === 1 ? "" : "s"}`}
               </button>
             </>
           )}
