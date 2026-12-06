@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import RouteMetadata from "./components/RouteMetadata";
 import HomePage from "./pages/HomePage";
@@ -43,6 +44,12 @@ import PublicQuickReviewsPage from "./pages/PublicQuickReviewsPage";
 import PublicQuickReviewDetailPage from "./pages/PublicQuickReviewDetailPage";
 import SampleQuestionsPage from "./pages/SampleQuestionsPage";
 import StudyGuidePage from "./pages/StudyGuidePage";
+import BamboLoader from "./components/BamboLoader";
+
+// three.js is large, so the 3D viewers are only downloaded when someone opens them.
+const AnatomyLibraryPage = lazy(() => import("./anatomy/AnatomyLibraryPage"));
+const RegionViewer = lazy(() => import("./anatomy/RegionViewer"));
+const AnatomyViewer = lazy(() => import("./anatomy/AnatomyViewer")); // fetal development viewer
 
 export function AppRoutes() {
   return (
@@ -109,6 +116,33 @@ export function AppRoutes() {
           element={
             <ProtectedUserRoute>
               <UserPage />
+            </ProtectedUserRoute>
+          }
+        />
+        {/* 3D anatomy: the library and region viewers are open to everyone */}
+        <Route
+          path="/anatomy"
+          element={
+            <Suspense fallback={<BamboLoader />}>
+              <AnatomyLibraryPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/anatomy/:region"
+          element={
+            <Suspense fallback={<BamboLoader />}>
+              <RegionViewer />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/anatomy/fetal-development"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader />}>
+                <AnatomyViewer />
+              </Suspense>
             </ProtectedUserRoute>
           }
         />

@@ -1,26 +1,10 @@
 import { Navigate } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
+import { hasAdminSession } from "../lib/session";
 
 export default function ProtectedAdminRoute({ children }) {
-  const token = localStorage.getItem("adminToken");
+  if (hasAdminSession()) return children;
 
-  if (!token) {
-    return <Navigate to="/403" replace />;
-  }
-
-  try {
-    const decoded = jwtDecode(token);
-    const expired = decoded.exp && decoded.exp * 1000 < Date.now();
-
-    if (expired || decoded.role !== "admin") {
-      localStorage.removeItem("adminToken");
-      return <Navigate to="/403" replace />;
-    }
-
-    return children;
-  } catch (err) {
-    console.error("JWT decode error:", err);
-    localStorage.removeItem("adminToken");
-    return <Navigate to="/403" replace />;
-  }
+  // Missing, expired or damaged admin login: clear it and block the page.
+  localStorage.removeItem("adminToken");
+  return <Navigate to="/403" replace />;
 }

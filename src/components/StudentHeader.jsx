@@ -23,6 +23,7 @@ const SUN = (
 const LINKS = [
   ["home", "Home", "/user-dashboard"],
   ["subjects", "Subjects", "/user"],
+  ["anatomy", "Anatomy", "/anatomy"],
   ["results", "Results", "/user-dashboard?tab=history"],
   ["mistakes", "Review", "/mistakes"],
   ["leaderboard", "Leaderboard", "/user-dashboard?tab=leaderboard"],

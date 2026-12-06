@@ -1,0 +1,231 @@
+{
+ "_note": "Approximate teaching values. crl_cm: crown-rump length (weeks 4-20 from standard ultrasound tables; weeks 21-40 estimated as crown-heel x 0.64). crown_heel_cm: from week 20. uterus_cm: approximate fundal height / uterine length (McDonald's rule from 12 weeks). Used only to scale the 3D models; check against your textbook before quoting.",
+ "weeks": [
+  {
+   "week": 4,
+   "crl_cm": 0.1,
+   "uterus_cm": 7.5
+  },
+  {
+   "week": 5,
+   "crl_cm": 0.2,
+   "uterus_cm": 8.1
+  },
+  {
+   "week": 6,
+   "crl_cm": 0.4,
+   "uterus_cm": 8.6
+  },
+  {
+   "week": 7,
+   "crl_cm": 1.0,
+   "uterus_cm": 9.2
+  },
+  {
+   "week": 8,
+   "crl_cm": 1.6,
+   "uterus_cm": 9.8
+  },
+  {
+   "week": 9,
+   "crl_cm": 2.3,
+   "uterus_cm": 10.3
+  },
+  {
+   "week": 10,
+   "crl_cm": 3.1,
+   "uterus_cm": 10.9
+  },
+  {
+   "week": 11,
+   "crl_cm": 4.1,
+   "uterus_cm": 11.4
+  },
+  {
+   "week": 12,
+   "crl_cm": 5.4,
+   "uterus_cm": 12.0
+  },
+  {
+   "week": 13,
+   "crl_cm": 7.4,
+   "uterus_cm": 13.0
+  },
+  {
+   "week": 14,
+   "crl_cm": 8.7,
+   "uterus_cm": 14.0
+  },
+  {
+   "week": 15,
+   "crl_cm": 10.1,
+   "uterus_cm": 15.0
+  },
+  {
+   "week": 16,
+   "crl_cm": 11.6,
+   "uterus_cm": 16.0
+  },
+  {
+   "week": 17,
+   "crl_cm": 13.0,
+   "uterus_cm": 17.0
+  },
+  {
+   "week": 18,
+   "crl_cm": 14.2,
+   "uterus_cm": 18.0
+  },
+  {
+   "week": 19,
+   "crl_cm": 15.3,
+   "uterus_cm": 19.0
+  },
+  {
+   "week": 20,
+   "crl_cm": 16.4,
+   "crown_heel_cm": 25.6,
+   "uterus_cm": 20.0
+  },
+  {
+   "week": 21,
+   "crl_cm": 17.1,
+   "crl_estimated": true,
+   "crown_heel_cm": 26.7,
+   "uterus_cm": 21.0
+  },
+  {
+   "week": 22,
+   "crl_cm": 17.8,
+   "crl_estimated": true,
+   "crown_heel_cm": 27.8,
+   "uterus_cm": 22.0
+  },
+  {
+   "week": 23,
+   "crl_cm": 18.5,
+   "crl_estimated": true,
+   "crown_heel_cm": 28.9,
+   "uterus_cm": 23.0
+  },
+  {
+   "week": 24,
+   "crl_cm": 19.2,
+   "crl_estimated": true,
+   "crown_heel_cm": 30.0,
+   "uterus_cm": 24.0
+  },
+  {
+   "week": 25,
+   "crl_cm": 22.2,
+   "crl_estimated": true,
+   "crown_heel_cm": 34.6,
+   "uterus_cm": 25.0
+  },
+  {
+   "week": 26,
+   "crl_cm": 22.8,
+   "crl_estimated": true,
+   "crown_heel_cm": 35.6,
+   "uterus_cm": 26.0
+  },
+  {
+   "week": 27,
+   "crl_cm": 23.4,
+   "crl_estimated": true,
+   "crown_heel_cm": 36.6,
+   "uterus_cm": 27.0
+  },
+  {
+   "week": 28,
+   "crl_cm": 24.1,
+   "crl_estimated": true,
+   "crown_heel_cm": 37.6,
+   "uterus_cm": 28.0
+  },
+  {
+   "week": 29,
+   "crl_cm": 24.7,
+   "crl_estimated": true,
+   "crown_heel_cm": 38.6,
+   "uterus_cm": 29.0
+  },
+  {
+   "week": 30,
+   "crl_cm": 25.6,
+   "crl_estimated": true,
+   "crown_heel_cm": 39.9,
+   "uterus_cm": 30.0
+  },
+  {
+   "week": 31,
+   "crl_cm": 26.3,
+   "crl_estimated": true,
+   "crown_heel_cm": 41.1,
+   "uterus_cm": 31.0
+  },
+  {
+   "week": 32,
+   "crl_cm": 27.2,
+   "crl_estimated": true,
+   "crown_heel_cm": 42.4,
+   "uterus_cm": 32.0
+  },
+  {
+   "week": 33,
+   "crl_cm": 28.0,
+   "crl_estimated": true,
+   "crown_heel_cm": 43.7,
+   "uterus_cm": 33.0
+  },
+  {
+   "week": 34,
+   "crl_cm": 28.8,
+   "crl_estimated": true,
+   "crown_heel_cm": 45.0,
+   "uterus_cm": 34.0
+  },
+  {
+   "week": 35,
+   "crl_cm": 29.6,
+   "crl_estimated": true,
+   "crown_heel_cm": 46.2,
+   "uterus_cm": 35.0
+  },
+  {
+   "week": 36,
+   "crl_cm": 30.4,
+   "crl_estimated": true,
+   "crown_heel_cm": 47.4,
+   "uterus_cm": 36.0
+  },
+  {
+   "week": 37,
+   "crl_cm": 31.1,
+   "crl_estimated": true,
+   "crown_heel_cm": 48.6,
+   "uterus_cm": 35.5
+  },
+  {
+   "week": 38,
+   "crl_cm": 31.9,
+   "crl_estimated": true,
+   "crown_heel_cm": 49.8,
+   "uterus_cm": 35.0
+  },
+  {
+   "week": 39,
+   "crl_cm": 32.5,
+   "crl_estimated": true,
+   "crown_heel_cm": 50.7,
+   "uterus_cm": 34.5
+  },
+  {
+   "week": 40,
+   "crl_cm": 32.8,
+   "crl_estimated": true,
+   "crown_heel_cm": 51.2,
+   "uterus_cm": 34.0
+  }
+ ]
+}

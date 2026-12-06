@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { hasStudentSession } from "../lib/session";
 
 function PublicNavbar() {
-  const [open, setOpen] = useState(false);
   // Checked after the page loads, so the pre-rendered page stays the same for everyone.
   const [loggedIn, setLoggedIn] = useState(false);
   useEffect(() => {
@@ -11,7 +10,9 @@ function PublicNavbar() {
     return () => clearTimeout(t);
   }, []);
   const location = useLocation();
-  useEffect(() => setOpen(false), [location.pathname]);
+  // Remember which page the menu was opened on, so moving to another page closes it.
+  const [openOn, setOpenOn] = useState(null);
+  const open = openOn === location.pathname;
 
   const linkClass = ({ isActive }) =>
     `public-nav-link${isActive ? " active" : ""}`;
@@ -81,7 +82,7 @@ function PublicNavbar() {
 
           <button
             className="menu-button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => setOpenOn(open ? null : location.pathname)}
             aria-label="Toggle menu"
             aria-expanded={open}
           >

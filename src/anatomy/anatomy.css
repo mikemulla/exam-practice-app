@@ -1,0 +1,99 @@
+/* OBGYN 3D viewer: phone-first layout. The canvas fills the top, controls sit below. */
+.anat-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.anat-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 55dvh;
+  background: radial-gradient(circle at 50% 40%, #273449, #111827);
+  touch-action: none; /* let OrbitControls own pinch and drag */
+}
+/* The canvas wrapper fills the stage exactly (percent heights do not work inside flex items). */
+.anat-canvas { position: absolute; inset: 0; }
+.anat-stage canvas { display: block; }
+.anat-label {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.anat-label .anat-muted { color: #fbbf24; margin-right: 4px; }
+.anat-error {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(127, 29, 29, 0.9);
+  color: #fff;
+  font-size: 13px;
+}
+.anat-controls {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+}
+.anat-row { display: grid; gap: 6px; }
+.anat-row input[type="range"] { width: 100%; min-height: 32px; accent-color: var(--button-primary); }
+.anat-toggles { grid-template-columns: repeat(3, 1fr); }
+.anat-toggles button,
+.anat-sheet-head button {
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.anat-toggles button.on { border-color: var(--button-primary); color: var(--button-primary); font-weight: 600; }
+.anat-muted { color: var(--text-secondary); }
+.anat-small { font-size: 13px; }
+.anat-link {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--button-primary);
+  text-decoration: underline;
+  font-size: 14px;
+}
+.anat-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 60dvh;
+  overflow: auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg-secondary);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+  z-index: 50;
+}
+.anat-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.anat-sheet-head button { min-width: 40px; }
+.anat-credit { font-size: 14px; line-height: 1.5; margin: 8px 0; }
+@media (min-width: 900px) {
+  .anat-page { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; }
+  .anat-page > :first-child { grid-column: 1 / -1; }
+  .anat-stage { min-height: 0; }
+  .anat-controls { border-top: 0; border-left: 1px solid var(--border-color); align-content: start; }
+}

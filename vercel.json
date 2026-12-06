@@ -376,9 +376,48 @@
     {
       "source": "/admin-pictures",
       "destination": "/app-shell.html"
+    },
+    {
+      "source": "/anatomy",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/anatomy/fetal-development",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/anatomy/:region",
+      "destination": "/app-shell.html"
     }
   ],
   "headers": [
+    {
+      "source": "/anatomy",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/anatomy/fetal-development",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/anatomy/:region",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
     {
       "source": "/admin-login",
       "headers": [
@@ -740,6 +779,15 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/models/anatomy/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     }

@@ -34,7 +34,7 @@ function NotebookIconSmall() {
   );
 }
 
-function ProductPreviewSection({ colors, isDarkMode, navigate }) {
+function ProductPreviewSection({ colors, isDarkMode }) {
   const [activeTab, setActiveTab] = useState("test");
 
   const accent = "#185FA5";

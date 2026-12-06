@@ -1,0 +1,20 @@
+[
+  {
+    "system": "fetus",
+    "title": "Fetus",
+    "author": "gelmi.com.br",
+    "license": "CC BY 4.0",
+    "licenseLink": "https://creativecommons.org/licenses/by/4.0/",
+    "link": "",
+    "changes": "Compressed for the web (meshopt, WebP textures)."
+  },
+  {
+    "system": "uterus",
+    "title": "Fetus in womb",
+    "author": "Medical Animations",
+    "license": "CC BY 4.0",
+    "licenseLink": "https://creativecommons.org/licenses/by/4.0/",
+    "link": "",
+    "changes": "Compressed for the web (meshopt, WebP textures); built-in fetus hidden."
+  }
+]

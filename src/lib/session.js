@@ -14,6 +14,19 @@ export function hasStudentSession() {
   }
 }
 
+// Is an admin logged in on this device right now?
+export function hasAdminSession() {
+  if (typeof window === "undefined") return false;
+  try {
+    const token = localStorage.getItem("adminToken");
+    if (!token) return false;
+    const d = jwtDecode(token);
+    return d.role === "admin" && (!d.exp || d.exp * 1000 > Date.now());
+  } catch {
+    return false;
+  }
+}
+
 export function studentId() {
   try {
     return jwtDecode(localStorage.getItem("userToken") || "").userId || "";

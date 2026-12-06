@@ -587,6 +587,14 @@ export default function UserDashboardPage() {
               )}
             </section>
 
+            <section className="db-card" aria-label="Anatomy in 3D">
+              <div className="db-card-head">
+                <h2 className="db-h2">Anatomy in 3D</h2>
+                <button type="button" className="db-link" onClick={() => navigate("/anatomy")}>Open</button>
+              </div>
+              <p className="db-small" style={{ margin: 0 }}>Turn the upper limb round and tap any bone, muscle, nerve or vessel to name it. More regions are on the way.</p>
+            </section>
+
             {earlierLevels.length > 0 && (
               <section className="db-card" aria-label="Revise earlier years">
                 <div className="db-card-head">
