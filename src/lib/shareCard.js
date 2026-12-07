@@ -76,87 +76,97 @@ export async function drawShareCard({ level, subjectName, title, score, total, c
 
   // Brand
   ctx.fillStyle = "#185FA5";
-  roundRect(ctx, 90, 120, 96, 96, 24);
+  roundRect(ctx, 90, 100, 92, 92, 24);
   ctx.fill();
   ctx.fillStyle = "#fff";
-  ctx.font = `700 64px Georgia, "Times New Roman", serif`;
+  ctx.font = `700 60px Georgia, "Times New Roman", serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("B", 138, 170);
+  ctx.fillText("B", 136, 148);
   ctx.textAlign = "left";
-  ctx.font = font(800, 46);
-  ctx.fillText("BAMBO", 212, 170);
+  ctx.font = font(800, 44);
+  ctx.fillText("BAMBO", 206, 148);
 
   // Subject and test name
-  let y = 380;
+  let y = 290;
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#F97316";
-  ctx.font = font(800, 38);
+  ctx.font = font(800, 36);
   ctx.fillText([level ? `${level}L` : null, subjectName].filter(Boolean).join(" · ").toUpperCase(), 90, y);
-  y += 30;
+  y += 22;
   ctx.fillStyle = "#fff";
-  ctx.font = font(800, 72);
+  ctx.font = font(800, 66);
   const heading = title && title !== subjectName ? title : "Practice test";
   for (const line of wrap(ctx, heading, W - 180, 3)) {
-    y += 88;
+    y += 78;
     ctx.fillText(line, 90, y);
   }
 
   // Score
-  y += 290;
-  ctx.font = font(900, 260);
+  y += 220;
+  ctx.font = font(900, 224);
   ctx.fillText(`${score}/${total}`, 82, y);
-  y += 80;
+  y += 68;
   ctx.fillStyle = "rgba(255,255,255,0.75)";
-  ctx.font = font(600, 48);
+  ctx.font = font(600, 46);
   ctx.fillText(`${total ? Math.round((score / total) * 100) : 0}% correct`, 90, y);
 
-  // Answer grid
-  const cols = gridColumns(cells.length);
-  if (cols) {
-    y += 70;
-    const gap = cols === 5 ? 18 : 12;
-    const size = Math.min(cols === 5 ? 120 : 78, Math.floor((W - 180 - gap * (cols - 1)) / cols));
+  // Reserve clean bottom zone for footer (+ streak pill if present) so nothing ever overlaps
+  const footerTop = H - 355;
+  const streakReserve = streak > 0 ? 150 : 0;
+  const gridBottomMax = footerTop - streakReserve - 24;
+
+  // Answer grid (auto-scaled to fit comfortably above streak & footer)
+  const canvasCols = cells.length === 0 || cells.length > 60 ? 0 : cells.length <= 15 ? 5 : cells.length <= 30 ? 6 : 10;
+  if (canvasCols) {
+    y += 56;
+    const rows = Math.ceil(cells.length / canvasCols);
+    const gap = canvasCols <= 6 ? 16 : 12;
+    const availW = W - 180;
+    const availH = Math.max(120, gridBottomMax - y);
+    const maxW = Math.floor((availW - gap * (canvasCols - 1)) / canvasCols);
+    const maxH = Math.floor((availH - gap * (rows - 1)) / rows);
+    const size = Math.max(24, Math.min(108, maxW, maxH));
     const colour = { ok: "#22c55e", bad: "#ef4444", skip: "#64748b" };
     cells.forEach((c, i) => {
-      const cx = 90 + (i % cols) * (size + gap);
-      const cy = y + Math.floor(i / cols) * (size + gap);
+      const cx = 90 + (i % canvasCols) * (size + gap);
+      const cy = y + Math.floor(i / canvasCols) * (size + gap);
       ctx.fillStyle = colour[c];
       roundRect(ctx, cx, cy, size, size, size * 0.18);
       ctx.fill();
     });
-    y += Math.ceil(cells.length / cols) * (size + gap);
+    y += rows * size + (rows - 1) * gap;
   }
 
-  // Streak
+  // Streak (always cleanly above footer)
   if (streak > 0) {
-    y += 60;
+    const sy = Math.min(y + 52, footerTop - 116);
     const label = `🔥 ${streak}-day streak`;
-    ctx.font = font(700, 52);
-    const w = ctx.measureText(label).width + 80;
+    ctx.font = font(700, 48);
+    const w = ctx.measureText(label).width + 76;
     ctx.fillStyle = "rgba(249,115,22,0.18)";
-    roundRect(ctx, 90, y, w, 96, 48);
+    roundRect(ctx, 90, sy, w, 90, 45);
     ctx.fill();
     ctx.fillStyle = "#FDBA74";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, 130, y + 50);
+    ctx.fillText(label, 128, sy + 46);
     ctx.textBaseline = "alphabetic";
   }
 
   // Footer
   ctx.fillStyle = "#fff";
-  ctx.font = font(800, 64);
+  ctx.font = font(800, 60);
   ctx.textAlign = "center";
-  ctx.fillText("Can you beat me?", W / 2, H - 300);
-  ctx.font = font(800, 56);
+  ctx.fillText("Can you beat me?", W / 2, H - 255);
+  ctx.font = font(800, 54);
   const url = SITE;
   const uw = ctx.measureText(url).width + 120;
   ctx.fillStyle = "#F97316";
-  roundRect(ctx, (W - uw) / 2, H - 240, uw, 110, 32);
+  roundRect(ctx, (W - uw) / 2, H - 198, uw, 104, 30);
   ctx.fill();
   ctx.fillStyle = "#fff";
   ctx.textBaseline = "middle";
-  ctx.fillText(url, W / 2, H - 183);
+  ctx.fillText(url, W / 2, H - 144);
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
 }

@@ -6,7 +6,7 @@ const DISMISS_KEY = "reminderPromptDismissed";
 
 const HELP = {
   install: "On iPhone, add Bambo to your Home Screen first (Share, then Add to Home Screen) and open it from there. Then you can turn on reminders.",
-  blocked: "Notifications are blocked for Bambo in this browser. Allow them in the site settings (the lock icon next to the address), then try again.",
+  blocked: "Notifications are blocked for Bambo. On iPhone, go to Settings → Notifications → Bambo and turn on Allow Notifications (if Bambo isn't listed, delete it from your Home Screen and re-add it from Safari). On desktop/Android, allow notifications in the browser site settings, then reload.",
   unsupported: "This browser can't show notifications. Try Chrome on Android or Bambo installed on your Home Screen.",
 };
 
