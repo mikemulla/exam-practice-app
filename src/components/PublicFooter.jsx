@@ -18,6 +18,7 @@ export default function PublicFooter() {
               <Link to="/quick-reviews">Quick Reviews</Link>
               <Link to="/sample-questions">Sample Questions</Link>
               <Link to="/study-guide">Study Guide</Link>
+              <Link to="/anatomy-notes">Anatomy Notes</Link>
               <Link to="/user-login">Account access</Link>
             </div>
           </div>

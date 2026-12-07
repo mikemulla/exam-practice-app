@@ -3,7 +3,11 @@ import { dirname, resolve } from "node:path";
 import { render } from "../dist-ssr/entry-server.js";
 import { getPageMetadata, publicPaths, SITE_URL } from "../src/lib/pageMetadata.js";
 
+import { REGIONS } from "../src/anatomy/regions.js";
 const output = resolve("dist");
+// The anatomy notes pages are built from each region's structures.json.
+const anatomy = {};
+for (const r of REGIONS.filter(r => r.ready)) anatomy[r.slug] = JSON.parse(await readFile(resolve("public/models/anatomy", r.slug, "structures.json"), "utf8"));
 const template = await readFile(resolve(output, "index.html"), "utf8");
 // AdSense loads only on public pages, never on the logged-in app shell or the 404 page.
 const ADSENSE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6433642377336613" crossorigin="anonymous"></script>';
@@ -23,7 +27,7 @@ await writeFile(resolve(output, "app-shell.html"), htmlFor("/user-login", ""));
 for (const path of publicPaths) {
   const file = resolve(output, path === "/" ? "index.html" : `${path.slice(1)}.html`);
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, htmlFor(path, render(path)));
+  await writeFile(file, htmlFor(path, render(path, { anatomy })));
 }
 await writeFile(resolve(output, "404.html"), htmlFor("/404", render("/404")));
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${publicPaths.map(path => `  <url><loc>${SITE_URL}${path}</loc></url>`).join("\n")}\n</urlset>\n`;

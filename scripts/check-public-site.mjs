@@ -24,6 +24,8 @@ for (const [path, html] of pageHtml) {
   for (const match of html.matchAll(/href="(\/[^"?]*)"/g)) {
     const [target, fragment] = match[1].split("#");
     if (target.startsWith("/assets/") || ["/favicon.svg", "/user-login", "/user-signup"].includes(target)) continue;
+    // The 3D viewer is an app page (noindex); the notes pages link into it.
+    if (target === "/anatomy" || target.startsWith("/anatomy/")) continue;
     // App files (install manifest, home-screen icons) must exist in the build.
     if (target === "/manifest.webmanifest" || target.startsWith("/icons/")) {
       await readFile(`dist${target}`);
@@ -57,7 +59,7 @@ for (const review of publicReviews) {
 }
 for (const match of app.matchAll(/path="([^"]+)"/g)) {
   const path = match[1];
-  if (publicPaths.includes(path) || ["/privacy-policy", "/quick-reviews/:slug", "*"].includes(path)) continue;
+  if (publicPaths.includes(path) || ["/privacy-policy", "/quick-reviews/:slug", "/anatomy-notes/:region", "*"].includes(path)) continue;
   assert(config.rewrites.some(r => r.source === path && r.destination === "/app-shell.html"), `${path}: private route missing`);
   assert(config.headers.some(h => h.source === path && h.headers.some(v => v.key === "X-Robots-Tag" && v.value.includes("noindex"))), `${path}: private indexing header missing`);
 }

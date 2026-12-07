@@ -110,6 +110,46 @@
       "source": "/study-guide.html",
       "destination": "/study-guide",
       "permanent": true
+    },
+    {
+      "source": "/anatomy-notes.html",
+      "destination": "/anatomy-notes",
+      "permanent": true
+    },
+    {
+      "source": "/anatomy-notes/upper-limb.html",
+      "destination": "/anatomy-notes/upper-limb",
+      "permanent": true
+    },
+    {
+      "source": "/anatomy-notes/lower-limb.html",
+      "destination": "/anatomy-notes/lower-limb",
+      "permanent": true
+    },
+    {
+      "source": "/anatomy-notes/thorax.html",
+      "destination": "/anatomy-notes/thorax",
+      "permanent": true
+    },
+    {
+      "source": "/anatomy-notes/abdomen-pelvis.html",
+      "destination": "/anatomy-notes/abdomen-pelvis",
+      "permanent": true
+    },
+    {
+      "source": "/anatomy-notes/female-pelvis.html",
+      "destination": "/anatomy-notes/female-pelvis",
+      "permanent": true
+    },
+    {
+      "source": "/anatomy-notes/head-neck.html",
+      "destination": "/anatomy-notes/head-neck",
+      "permanent": true
+    },
+    {
+      "source": "/anatomy-notes/back.html",
+      "destination": "/anatomy-notes/back",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -124,6 +164,38 @@
     {
       "source": "/study-guide",
       "destination": "/study-guide.html"
+    },
+    {
+      "source": "/anatomy-notes",
+      "destination": "/anatomy-notes.html"
+    },
+    {
+      "source": "/anatomy-notes/upper-limb",
+      "destination": "/anatomy-notes/upper-limb.html"
+    },
+    {
+      "source": "/anatomy-notes/lower-limb",
+      "destination": "/anatomy-notes/lower-limb.html"
+    },
+    {
+      "source": "/anatomy-notes/thorax",
+      "destination": "/anatomy-notes/thorax.html"
+    },
+    {
+      "source": "/anatomy-notes/abdomen-pelvis",
+      "destination": "/anatomy-notes/abdomen-pelvis.html"
+    },
+    {
+      "source": "/anatomy-notes/female-pelvis",
+      "destination": "/anatomy-notes/female-pelvis.html"
+    },
+    {
+      "source": "/anatomy-notes/head-neck",
+      "destination": "/anatomy-notes/head-neck.html"
+    },
+    {
+      "source": "/anatomy-notes/back",
+      "destination": "/anatomy-notes/back.html"
     },
     {
       "source": "/quick-reviews/severe-malaria-children",

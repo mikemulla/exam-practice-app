@@ -47,6 +47,7 @@ import StudyGuidePage from "./pages/StudyGuidePage";
 import BamboLoader from "./components/BamboLoader";
 
 // three.js is large, so the 3D viewers are only downloaded when someone opens them.
+import { AnatomyNotesIndex, AnatomyNotesRegion } from "./anatomy/AnatomyNotesPage";
 const AnatomyLibraryPage = lazy(() => import("./anatomy/AnatomyLibraryPage"));
 const RegionViewer = lazy(() => import("./anatomy/RegionViewer"));
 const AnatomyViewer = lazy(() => import("./anatomy/AnatomyViewer")); // fetal development viewer
@@ -71,6 +72,8 @@ export function AppRoutes() {
         />
         <Route path="/sample-questions" element={<SampleQuestionsPage />} />
         <Route path="/study-guide" element={<StudyGuidePage />} />
+        <Route path="/anatomy-notes" element={<AnatomyNotesIndex />} />
+        <Route path="/anatomy-notes/:region" element={<AnatomyNotesRegion />} />
         </Route>
         <Route path="/admin-login" element={<AdminLoginPage />} />
         <Route path="/user-login" element={<UserLoginPage />} />

@@ -62,6 +62,7 @@ export default function AnatomyLibraryPage() {
         <h1>Anatomy in 3D</h1>
         <p className="anat-muted">
           Turn the body round, switch layers on and off, and tap any bone, muscle, nerve or vessel to see what it is.
+          Prefer reading? <Link to="/anatomy-notes">Open the study notes for every region</Link>.
         </p>
 
         <input

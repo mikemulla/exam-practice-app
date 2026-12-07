@@ -1,4 +1,5 @@
 import { publicReviews } from "../data/publicReviews.js";
+import { REGIONS } from "../anatomy/regions.js";
 
 export const SITE_URL = "https://www.bamboapp.me";
 const pages = {
@@ -11,6 +12,11 @@ const pages = {
   "/privacy": ["Privacy Policy | Bambo", "How Bambo uses account information, contact messages, browser storage and Google advertising services, and the choices available to you."],
   "/terms": ["Terms of Service | Bambo", "Terms for using Bambo's educational study resources and practice tools."],
 };
+pages["/anatomy-notes"] = ["Anatomy Study Notes by Region, with 3D Models | Bambo", "Gross anatomy revision notes for each body region: muscles, organs, bones, nerves and vessels, each linked to a 3D model you can turn on your phone."];
+for (const r of REGIONS.filter(r => r.ready)) {
+  const name = r.title.replace(/\b(?!and\b)\w/g, c => c.toUpperCase());
+  pages[`/anatomy-notes/${r.slug}`] = [`${name} Anatomy: Study Notes with 3D Models | Bambo`, `${r.title} anatomy for medical students: ${r.blurb.toLowerCase()}. Attachments, nerve and blood supply, relations and clinical points, each linked to a 3D model.`];
+}
 export const publicPaths = [...Object.keys(pages), ...publicReviews.map(r => `/quick-reviews/${r.slug}`)];
 export function getPageMetadata(pathname) {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;

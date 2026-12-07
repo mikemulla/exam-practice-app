@@ -242,6 +242,11 @@ function StructureCard({ data }) {
           ))}
         </dl>
       )}
+      {s.card && (
+        <p className="anat-small">
+          <Link to={`/anatomy-notes/${data.region}#${s.id}`}>Read the {data.title.toLowerCase()} study notes</Link>
+        </p>
+      )}
 
       {links.length > 0 && (
         <div className="rg-links">

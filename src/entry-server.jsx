@@ -12,8 +12,10 @@ import PublicQuickReviewDetailPage from "./pages/PublicQuickReviewDetailPage";
 import SampleQuestionsPage from "./pages/SampleQuestionsPage";
 import StudyGuidePage from "./pages/StudyGuidePage";
 import NotFoundPage from "./pages/NotFoundPage";
+import { AnatomyNotesIndex, AnatomyNotesRegion } from "./anatomy/AnatomyNotesPage";
 
-export function render(path) {
+// extra.anatomy holds each region's structures.json, read from disk by the prerender script.
+export function render(path, extra = {}) {
   return renderToString(<StaticRouter location={path}><DarkModeProvider>
     <Routes><Route element={<PublicLayout />}>
       <Route path="/" element={<HomePage />} />
@@ -25,6 +27,8 @@ export function render(path) {
       <Route path="/quick-reviews/:slug" element={<PublicQuickReviewDetailPage />} />
       <Route path="/sample-questions" element={<SampleQuestionsPage />} />
       <Route path="/study-guide" element={<StudyGuidePage />} />
+      <Route path="/anatomy-notes" element={<AnatomyNotesIndex />} />
+      <Route path="/anatomy-notes/:region" element={<AnatomyNotesRegion ssrData={extra.anatomy} />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route></Routes>
   </DarkModeProvider></StaticRouter>);
