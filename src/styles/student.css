@@ -292,3 +292,18 @@ body.dark-mode .tt-tag.ok { color: #86efac; background: rgba(21,128,61,.2); }
 .rvw-d { font-size: 11px; color: #bbf7d0; }
 .rvw-start { display: flex; flex-wrap: wrap; gap: 10px; }
 .rvw-start .db-btn-white { color: #14532d; }
+
+/* Share-your-score sheet */
+.sh-open { gap: 8px; }
+.sh-body { display: flex; flex-direction: column; gap: 12px; }
+.sh-preview { width: 100%; max-width: 200px; aspect-ratio: 9 / 16; align-self: center; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); object-fit: cover; }
+.sh-wait { background: linear-gradient(160deg, #1d4f8a, #050b16); }
+.sh-text { margin: 0; white-space: pre-wrap; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--surface-alt); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; color: var(--text-primary); }
+.sh-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sh-row .st-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Daily reminder prompt on the dashboard */
+.rem-card { display: flex; flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.rem-bell { font-size: 26px; }
+.rem-actions { display: flex; gap: 6px; align-items: center; }
+@media (max-width: 520px) { .rem-actions { width: 100%; } .rem-actions .st-btn:first-child { flex: 1; } }

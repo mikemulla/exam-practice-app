@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import { readUserInfo } from "../lib/userInfo";
+import { ReminderSetting } from "../components/DailyReminder";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -70,7 +71,7 @@ export default function SettingsPage() {
       <main className="st-main" style={{ maxWidth: 760 }}>
         <div>
           <h1 className="st-h1">Settings</h1>
-          <p className="st-sub" style={{ margin: 0 }}>Your account, your class and your emails.</p>
+          <p className="st-sub" style={{ margin: 0 }}>Your account, your class, your emails and reminders.</p>
         </div>
 
         {note && (
@@ -139,6 +140,8 @@ export default function SettingsPage() {
             )}
           </div>
         </section>
+
+        <ReminderSetting />
 
         <div><button type="button" className="st-btn st-btn-text" onClick={() => navigate("/user-dashboard")}>← Back to dashboard</button></div>
       </main>

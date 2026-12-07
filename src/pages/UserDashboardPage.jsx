@@ -6,6 +6,8 @@ import BamboLoader from "../components/BamboLoader";
 import LeaderboardPanel from "../components/LeaderboardPanel";
 import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
+import { ReminderPrompt } from "../components/DailyReminder";
+import "../styles/student.css";
 import "../styles/dashboard.css";
 
 /* ── helpers ─────────────────────────────────────────── */
@@ -368,6 +370,7 @@ export default function UserDashboardPage() {
 
         {tab === "overview" && (
           <>
+            <ReminderPrompt />
             <section className="db-grid-2" aria-label="Next step and today's plan">
               <div className="db-hero">
                 {active ? (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import confetti from "canvas-confetti";
 import api from "../lib/api";
+import { drawShareCard, shareText } from "../lib/shareCard";
 import BamboLoader from "../components/BamboLoader";
 import MistakeTutor from "../components/MistakeTutor";
 import "../styles/dashboard.css";
@@ -65,6 +66,66 @@ function Sheet({ title, children, onClose }) {
         {children}
       </div>
     </div>
+  );
+}
+
+// Share a finished score: a story-sized image and a WhatsApp-ready text with a coloured answer grid.
+function ShareSheet({ info, onClose }) {
+  const [streak, setStreak] = useState(null);
+  const [image, setImage] = useState(null);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    let live = true;
+    api.get("/api/results/me/summary", { _tokenType: "user" })
+      .then((r) => live && setStreak(Number(r.data?.streak || 0)))
+      .catch(() => live && setStreak(0));
+    return () => { live = false; };
+  }, []);
+  // The results screen rebuilds `info` on every render, so redraw only when its content changes.
+  const infoKey = JSON.stringify(info);
+  useEffect(() => {
+    if (streak === null) return undefined;
+    let live = true;
+    let url = null;
+    drawShareCard({ ...JSON.parse(infoKey), streak }).then((blob) => {
+      if (!live || !blob) return;
+      url = URL.createObjectURL(blob);
+      setImage({ blob, url });
+    }).catch(() => {});
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [infoKey, streak]);
+  const text = streak === null ? "" : shareText({ ...info, streak });
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setNote("Copied. Paste it into WhatsApp or your class group."); }
+    catch { setNote("Copying isn't allowed here. Press and hold the text to copy it."); }
+  };
+  const share = async () => {
+    try {
+      const file = image ? new File([image.blob], "bambo-score.png", { type: "image/png" }) : null;
+      if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
+      else if (navigator.share) await navigator.share({ text });
+      else await copy();
+    } catch (err) {
+      if (err?.name !== "AbortError") await copy();
+    }
+  };
+  return (
+    <Sheet title="Share your score" onClose={onClose}>
+      {streak === null ? (
+        <p className="db-small">Preparing your card…</p>
+      ) : (
+        <div className="sh-body">
+          {image ? <img className="sh-preview" src={image.url} alt={`Score card: ${info.score} of ${info.total}`} /> : <div className="sh-preview sh-wait" />}
+          <pre className="sh-text">{text}</pre>
+          <button type="button" className="st-btn st-btn-lg" onClick={share}>Share</button>
+          <div className="sh-row">
+            <button type="button" className="st-btn st-btn-outline" onClick={copy}>Copy text</button>
+            {image && <a className="st-btn st-btn-outline" href={image.url} download="bambo-score.png">Save image</a>}
+          </div>
+          {note && <p className="db-small" role="status">{note}</p>}
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -151,6 +212,7 @@ function SubjectTestPage() {
   const [result, setResult] = useState(null);
   const [review, setReview] = useState({ list: [], pos: 0, kind: "mistakes" });
   const [reportFor, setReportFor] = useState(null); // question being reported
+  const [shareOpen, setShareOpen] = useState(false);
   const [reported, setReported] = useState(() => new Set());
 
   const [resumed, setResumed] = useState(false);
@@ -200,6 +262,7 @@ function SubjectTestPage() {
           subjectId,
           topicId,
           subjectName: subjectRes?.data?.name || "",
+          level: subjectRes?.data?.level || null,
           topicName: topicRes?.data?.name || "",
           duration,
         });
@@ -514,6 +577,14 @@ function SubjectTestPage() {
 
   /* ── results ── */
   if (phase === "results" && result) {
+    const shareInfo = {
+      level: meta.level,
+      subjectName: meta.subjectName,
+      title: testName,
+      score: result.score,
+      total: result.total,
+      cells: questions.map((q) => (isCorrect(q) ? "ok" : answers[q._id] == null ? "skip" : "bad")),
+    };
     const p = pct(result.score, result.total);
     const change = result.previous ? p - pct(result.previous.score, result.previous.total) : null;
     const countsForBoard = !result.stopped && !["retry", "mistakes", "review"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
@@ -559,6 +630,13 @@ function SubjectTestPage() {
               <div><strong style={{ display: "block" }}>New badge: {b.title}</strong><span className="db-small">{b.description}</span></div>
             </div>
           ))}
+
+          {!result.stopped && (
+            <button type="button" className="st-btn st-btn-outline st-btn-lg sh-open" onClick={() => setShareOpen(true)}>
+              <span aria-hidden="true">📤</span> Share my score
+            </button>
+          )}
+          {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
 
           {!result.stopped && !result.resultId && (
             <div className="rs-banner">Your score was marked, but the tutor isn't available for this attempt.</div>
