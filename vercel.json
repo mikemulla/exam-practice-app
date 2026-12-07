@@ -107,6 +107,56 @@
       "permanent": true
     },
     {
+      "source": "/quick-reviews/inguinal-canal-hernias.html",
+      "destination": "/quick-reviews/inguinal-canal-hernias",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/action-potential-basics.html",
+      "destination": "/quick-reviews/action-potential-basics",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/bilirubin-metabolism-jaundice.html",
+      "destination": "/quick-reviews/bilirubin-metabolism-jaundice",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/autonomic-receptors-pharmacology.html",
+      "destination": "/quick-reviews/autonomic-receptors-pharmacology",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/thrombosis-embolism-infarction.html",
+      "destination": "/quick-reviews/thrombosis-embolism-infarction",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/pulmonary-tuberculosis-diagnosis.html",
+      "destination": "/quick-reviews/pulmonary-tuberculosis-diagnosis",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/postpartum-haemorrhage-four-ts.html",
+      "destination": "/quick-reviews/postpartum-haemorrhage-four-ts",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/acute-appendicitis.html",
+      "destination": "/quick-reviews/acute-appendicitis",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/stroke-first-assessment.html",
+      "destination": "/quick-reviews/stroke-first-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/quick-reviews/severe-acute-malnutrition.html",
+      "destination": "/quick-reviews/severe-acute-malnutrition",
+      "permanent": true
+    },
+    {
       "source": "/study-guide.html",
       "destination": "/study-guide",
       "permanent": true
@@ -296,6 +346,46 @@
     {
       "source": "/quick-reviews/anaemia-structured-approach",
       "destination": "/quick-reviews/anaemia-structured-approach.html"
+    },
+    {
+      "source": "/quick-reviews/inguinal-canal-hernias",
+      "destination": "/quick-reviews/inguinal-canal-hernias.html"
+    },
+    {
+      "source": "/quick-reviews/action-potential-basics",
+      "destination": "/quick-reviews/action-potential-basics.html"
+    },
+    {
+      "source": "/quick-reviews/bilirubin-metabolism-jaundice",
+      "destination": "/quick-reviews/bilirubin-metabolism-jaundice.html"
+    },
+    {
+      "source": "/quick-reviews/autonomic-receptors-pharmacology",
+      "destination": "/quick-reviews/autonomic-receptors-pharmacology.html"
+    },
+    {
+      "source": "/quick-reviews/thrombosis-embolism-infarction",
+      "destination": "/quick-reviews/thrombosis-embolism-infarction.html"
+    },
+    {
+      "source": "/quick-reviews/pulmonary-tuberculosis-diagnosis",
+      "destination": "/quick-reviews/pulmonary-tuberculosis-diagnosis.html"
+    },
+    {
+      "source": "/quick-reviews/postpartum-haemorrhage-four-ts",
+      "destination": "/quick-reviews/postpartum-haemorrhage-four-ts.html"
+    },
+    {
+      "source": "/quick-reviews/acute-appendicitis",
+      "destination": "/quick-reviews/acute-appendicitis.html"
+    },
+    {
+      "source": "/quick-reviews/stroke-first-assessment",
+      "destination": "/quick-reviews/stroke-first-assessment.html"
+    },
+    {
+      "source": "/quick-reviews/severe-acute-malnutrition",
+      "destination": "/quick-reviews/severe-acute-malnutrition.html"
     },
     {
       "source": "/admin-login",
