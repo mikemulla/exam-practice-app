@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { reminderState, sendTestReminder, turnOffReminders, turnOnReminders } from "../lib/push";
 
 const DISMISS_KEY = "reminderPromptDismissed";
+const INSTALL_DISMISS_KEY = "reminderInstallDismissed";
 
 const HELP = {
   install: "On iPhone, add Bambo to your Home Screen first (Share, then Add to Home Screen) and open it from there. Then you can turn on reminders.",
@@ -65,22 +66,52 @@ export function ReminderSetting() {
   );
 }
 
-export function ReminderPrompt() {
+export function ReminderPrompt({ context = "dashboard" }) {
   const { state, busy, note, toggle } = useReminder();
   const [dismissed, setDismissed] = useState(() => {
     try { return localStorage.getItem(DISMISS_KEY) === "1"; } catch { return false; }
   });
+  const [installDismissed, setInstallDismissed] = useState(() => {
+    try { return localStorage.getItem(INSTALL_DISMISS_KEY) === "1"; } catch { return false; }
+  });
+
+  if (state === "install") {
+    if (installDismissed) return null;
+    const dismissInstall = () => {
+      try { localStorage.setItem(INSTALL_DISMISS_KEY, "1"); } catch { /* ignore */ }
+      setInstallDismissed(true);
+    };
+    return (
+      <div className="db-card rem-card">
+        <span aria-hidden="true" className="rem-bell">📲</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <strong style={{ display: "block" }}>Get 7pm streak reminders on iPhone</strong>
+          <span className="db-small">
+            Tap Share → Add to Home Screen (with Open as Web App on), then open Bambo from your Home Screen to turn reminders on.
+          </span>
+        </div>
+        <div className="rem-actions">
+          <button type="button" className="st-btn st-btn-text" onClick={dismissInstall}>Got it</button>
+        </div>
+      </div>
+    );
+  }
+
   if (dismissed || state !== "off") return null;
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
     setDismissed(true);
   };
+  const heading = context === "results" ? "Keep your streak going" : "Never lose your streak";
+  const body = context === "results"
+    ? "Turn on a quick 7pm reminder on days you haven't practised yet."
+    : "Get one reminder at 7pm on days you haven't practised.";
   return (
     <div className="db-card rem-card">
       <span aria-hidden="true" className="rem-bell">🔔</span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <strong style={{ display: "block" }}>Never lose your streak</strong>
-        <span className="db-small">Get one reminder at 7pm on days you haven't practised.</span>
+        <strong style={{ display: "block" }}>{heading}</strong>
+        <span className="db-small">{body}</span>
         {note && <span className="db-small" role="status" style={{ display: "block" }}>{note}</span>}
       </div>
       <div className="rem-actions">

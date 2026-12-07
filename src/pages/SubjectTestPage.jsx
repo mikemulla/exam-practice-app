@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import confetti from "canvas-confetti";
 import api from "../lib/api";
 import { drawShareCard, shareText } from "../lib/shareCard";
+import { ReminderPrompt } from "../components/DailyReminder";
 import BamboLoader from "../components/BamboLoader";
 import MistakeTutor from "../components/MistakeTutor";
 import "../styles/dashboard.css";
@@ -636,6 +637,7 @@ function SubjectTestPage() {
               <span aria-hidden="true">📤</span> Share my score
             </button>
           )}
+          {!result.stopped && <ReminderPrompt context="results" />}
           {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
 
           {!result.stopped && !result.resultId && (
