@@ -21,11 +21,15 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
   const [kind, setKind] = useState(defaultKind);
   const [subject, setSubject] = useState(() => randomOf(templateCache?.[defaultKind]?.subjects));
   const [message, setMessage] = useState(() => randomOf(templateCache?.[defaultKind]?.bodies));
+  const [imageUrl, setImageUrl] = useState("");
+  const [recentImages, setRecentImages] = useState([]);
+  const [uploadingImg, setUploadingImg] = useState(false);
   const [preview, setPreview] = useState(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const boxRef = useRef(null);
   const msgRef = useRef(null);
+  const fileRef = useRef(null);
   const first = recipients[0];
 
   const generate = (k, tpl = templates) => {
@@ -45,6 +49,12 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
     }).catch((err) => setError(errorText(err, "Couldn't load the email ideas.")));
   }, [defaultKind]);
 
+  useEffect(() => {
+    api.get("/api/check-in-images/admin/list", ADMIN)
+      .then((r) => setRecentImages(Array.isArray(r.data?.images) ? r.data.images : []))
+      .catch(() => {});
+  }, []);
+
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -60,10 +70,12 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
   useEffect(() => {
     if (!first || !subject.trim() || !message.trim()) return undefined;
     const id = setTimeout(() => {
-      api.post("/api/admin/check-in/preview", { userId: first.id, subject, message }, ADMIN).then((r) => setPreview(r.data)).catch(() => {});
+      api.post("/api/admin/check-in/preview", { userId: first.id, subject, message, imageUrl: imageUrl.trim() }, ADMIN)
+        .then((r) => setPreview(r.data))
+        .catch(() => {});
     }, 400);
     return () => clearTimeout(id);
-  }, [first, subject, message]);
+  }, [first, subject, message, imageUrl]);
 
   const insert = (field) => {
     const el = msgRef.current;
@@ -75,6 +87,31 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
     requestAnimationFrame(() => { el.focus(); el.selectionStart = el.selectionEnd = start + token.length; });
   };
 
+  const handleUploadImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    setUploadingImg(true);
+    setError("");
+    try {
+      const fd = new FormData();
+      fd.append("image", file);
+      const r = await api.post("/api/check-in-images/admin/upload", fd, { ...ADMIN, timeout: 60000 });
+      const url = r.data?.url || "";
+      if (url) {
+        setImageUrl(url);
+        setRecentImages((prev) => [
+          { token: r.data.token, originalName: r.data.originalName || file.name, url },
+          ...prev.filter((img) => img.token !== r.data.token),
+        ].slice(0, 20));
+      }
+    } catch (err) {
+      setError(errorText(err, "Couldn't upload the image."));
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
   const [progress, setProgress] = useState(null);
 
   // Send in small batches so no single request runs long enough to time out.
@@ -83,10 +120,15 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
     setError("");
     const total = { sent: 0, skippedEmailsOff: 0, skippedRecent: 0, failed: 0 };
     const ids = recipients.map((x) => x.id);
+    const cleanImg = imageUrl.trim();
     try {
       for (let i = 0; i < ids.length; i += BATCH) {
         setProgress({ done: i, of: ids.length });
-        const r = await api.post("/api/admin/check-in/send", { userIds: ids.slice(i, i + BATCH), subject, message }, { ...ADMIN, timeout: 90000 });
+        const r = await api.post(
+          "/api/admin/check-in/send",
+          { userIds: ids.slice(i, i + BATCH), subject, message, imageUrl: cleanImg },
+          { ...ADMIN, timeout: 90000 },
+        );
         for (const k of Object.keys(total)) total[k] += Number(r.data?.[k] || 0);
       }
     } catch (err) {
@@ -103,6 +145,7 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
   };
 
   const who = recipients.length === 1 ? first.fullName : `${recipients.length} students`;
+  const activeImg = preview?.imageUrl || (/^https?:\/\//i.test(imageUrl.trim()) ? imageUrl.trim() : "");
 
   return (
     <div className="adm-modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -123,19 +166,77 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
               ))}
             </div>
             <label className="adm-field">Subject<input className="adm-in" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} /></label>
-            <label className="adm-field">Message<textarea ref={msgRef} className="adm-in" rows={9} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={5000} /></label>
+            <label className="adm-field">Message<textarea ref={msgRef} className="adm-in" rows={7} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={5000} /></label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
               <span style={{ fontSize: 12, color: "#5b6577" }}>Insert:</span>
               {Object.entries(FIELD_LABEL).map(([f, label]) => (
                 <button key={f} type="button" className="adm-btn sm" style={{ minHeight: 30 }} onClick={() => insert(f)}>{label}</button>
               ))}
             </div>
+
+            {/* Optional banner / poster image */}
+            <div style={{ border: "1px solid #e4e8ee", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>Banner image (optional)</span>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }} onChange={handleUploadImage} />
+                  <button type="button" className="adm-btn sm" disabled={uploadingImg} onClick={() => fileRef.current?.click()}>
+                    {uploadingImg ? "Uploading…" : "Upload image"}
+                  </button>
+                  {imageUrl && (
+                    <button type="button" className="adm-btn sm ghost" onClick={() => setImageUrl("")}>Remove</button>
+                  )}
+                </div>
+              </div>
+              <input
+                className="adm-in"
+                style={{ fontSize: 12 }}
+                placeholder="Or paste an https:// image URL"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                maxLength={1000}
+              />
+              {recentImages.length > 0 && (
+                <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
+                  {recentImages.slice(0, 8).map((img) => {
+                    const selected = imageUrl.trim() === img.url;
+                    return (
+                      <button
+                        key={img.token}
+                        type="button"
+                        title={img.originalName || "Use image"}
+                        onClick={() => setImageUrl(selected ? "" : img.url)}
+                        style={{
+                          padding: 0,
+                          border: selected ? "2px solid #185fa5" : "1px solid #cbd5e1",
+                          borderRadius: 8,
+                          overflow: "hidden",
+                          width: 48,
+                          height: 48,
+                          flex: "none",
+                          cursor: "pointer",
+                          background: "#f1f5f9",
+                        }}
+                      >
+                        <img src={img.url} alt={img.originalName || "Banner"} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <button type="button" className="adm-btn" style={{ alignSelf: "flex-start" }} onClick={() => generate(kind)} disabled={!templates}>↻ Another version</button>
           </div>
           <aside style={{ flex: "1 1 280px", minWidth: 0 }} aria-label="Preview">
             <div style={{ fontSize: 12, fontWeight: 700, color: "#5b6577", letterSpacing: ".05em" }}>PREVIEW · {first?.fullName?.toUpperCase()}</div>
             <div style={{ border: "1px solid #e4e8ee", borderRadius: 14, marginTop: 8, overflow: "hidden" }}>
               <div style={{ background: "#0e3d6e", color: "#fff", padding: "12px 16px", fontWeight: 700, fontSize: 14 }}>A note from Bambo</div>
+              {activeImg && (
+                <div style={{ background: "#0b1224" }}>
+                  <img src={activeImg} alt="Email banner preview" style={{ display: "block", width: "100%", height: "auto", maxHeight: 280, objectFit: "cover" }} />
+                </div>
+              )}
               <div style={{ padding: 16 }}>
                 <div style={{ fontSize: 12, color: "#5b6577" }}>Subject: <b style={{ color: "#0f172a" }}>{preview?.subject || subject}</b></div>
                 <div style={{ fontSize: 14, lineHeight: 1.6, color: "#334155", whiteSpace: "pre-line", marginTop: 10 }}>{preview?.message || message}</div>
@@ -149,7 +250,7 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
         {error && <div className="adm-note bad" role="alert" style={{ marginTop: 12 }}>{error}</div>}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
           <button type="button" className="adm-btn" onClick={onClose}>Cancel</button>
-          <button type="button" className="adm-btn pri" disabled={sending || !subject.trim() || !message.trim()} onClick={send}>{sending ? (progress && recipients.length > BATCH ? `Sending ${progress.done + 1}–${Math.min(progress.done + BATCH, progress.of)} of ${progress.of}…` : "Sending…") : `Send to ${who}`}</button>
+          <button type="button" className="adm-btn pri" disabled={sending || uploadingImg || !subject.trim() || !message.trim()} onClick={send}>{sending ? (progress && recipients.length > BATCH ? `Sending ${progress.done + 1}–${Math.min(progress.done + BATCH, progress.of)} of ${progress.of}…` : "Sending…") : `Send to ${who}`}</button>
         </div>
       </div>
     </div>
