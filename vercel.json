@@ -548,6 +548,10 @@
       "destination": "/app-shell.html"
     },
     {
+      "source": "/admin-growth",
+      "destination": "/app-shell.html"
+    },
+    {
       "source": "/admin-pictures",
       "destination": "/app-shell.html"
     },

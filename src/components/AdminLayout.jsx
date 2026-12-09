@@ -17,6 +17,7 @@ const I = {
   mail: "M3 5h18v14H3zM3 7l9 6 9-6",
   trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
+  gift: "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7M7.5 8a2.5 2.5 0 010-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 010 5",
 };
 const Icon = ({ d }) => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -27,6 +28,7 @@ const NAV = [
   { head: "Students" },
   { to: "/admin-users", label: "Students", icon: I.users },
   { to: "/admin-leaderboard", label: "Leaderboard", icon: I.trophy },
+  { to: "/admin-growth", label: "Invites & challenges", icon: I.gift },
   { to: "/admin-requests", label: "Subject requests", icon: I.inbox, badge: "requests" },
   { head: "Content" },
   { to: "/admin-courses", label: "Courses & subjects", icon: I.book },
