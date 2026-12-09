@@ -6,7 +6,7 @@ import BamboLoader from "../components/BamboLoader";
 import LeaderboardPanel from "../components/LeaderboardPanel";
 import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
-import { ReminderPrompt, ReminderDailyModal } from "../components/DailyReminder";
+import { ReminderDailyModal } from "../components/DailyReminder";
 import "../styles/student.css";
 import "../styles/dashboard.css";
 
@@ -370,7 +370,6 @@ export default function UserDashboardPage() {
 
         {tab === "overview" && (
           <>
-            <ReminderPrompt />
             <section className="db-grid-2" aria-label="Next step and today's plan">
               <div className="db-hero">
                 {active ? (
@@ -682,7 +681,7 @@ export default function UserDashboardPage() {
       </main>
 
       {tourOpen && <OnboardingTour onDone={finishTour} />}
-      <ReminderDailyModal blocked={tourOpen || Boolean(badgePopup)} streak={summary.streak} />
+      <ReminderDailyModal blocked={tourOpen || Boolean(badgePopup)} skipToday={tourOpen} streak={summary.streak} />
 
       {badgePopup && !tourOpen && (
         <div className="db-toast" role="status">

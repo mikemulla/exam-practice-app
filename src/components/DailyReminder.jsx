@@ -135,9 +135,12 @@ export function ReminderPrompt({ context = "dashboard" }) {
   );
 }
 
-// Visual how-to graphic rendered inside the daily popup (crisp SVG + UI mockup, zero network wait).
+// Visual how-to graphic rendered inside the daily popup (matches exact server notification copy).
 function ReminderHowToGraphic({ isInstall, streak = 0 }) {
-  const streakText = streak > 0 ? `Keep your 🔥 ${streak}-day streak` : "Keep your 🔥 7-day streak";
+  const notifTitle = streak > 0 ? `Keep your 🔥 ${streak}-day streak` : "Time for a quick practice";
+  const notifBody = streak > 0
+    ? "You haven't practised yet today. A quick test before midnight keeps it going."
+    : "Ten minutes of questions today keeps exam week calm.";
   return (
     <div
       style={{
@@ -153,7 +156,7 @@ function ReminderHowToGraphic({ isInstall, streak = 0 }) {
       <div
         style={{
           display: "flex",
-          alignItems: "center",
+          alignItems: "flex-start",
           gap: 12,
           background: "rgba(30,41,59,0.92)",
           border: "1px solid rgba(255,255,255,0.16)",
@@ -175,17 +178,18 @@ function ReminderHowToGraphic({ isInstall, streak = 0 }) {
             fontWeight: 800,
             fontSize: 21,
             flexShrink: 0,
+            marginTop: 1,
           }}
         >
           B
         </div>
         <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-            <strong style={{ fontSize: 13.5, color: "#fff" }}>{streakText}</strong>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>7:00 PM</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <strong style={{ fontSize: 13.5, color: "#fff", lineHeight: 1.25 }}>{notifTitle}</strong>
+            <span style={{ fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap", flexShrink: 0 }}>7:00 PM</span>
           </div>
-          <div style={{ fontSize: 12, color: "#cbd5e1", marginTop: 2, lineHeight: 1.35 }}>
-            One quick practice keeps your streak alive.
+          <div style={{ fontSize: 12, color: "#cbd5e1", marginTop: 3, lineHeight: 1.38 }}>
+            {notifBody}
           </div>
         </div>
       </div>
@@ -246,8 +250,9 @@ function ReminderHowToGraphic({ isInstall, streak = 0 }) {
 }
 
 // Daily modal popup (at most once per calendar day) for users who haven't turned 7pm reminders on yet.
-export function ReminderDailyModal({ blocked = false, streak = 0 }) {
+export function ReminderDailyModal({ blocked = false, skipToday = false, streak = 0 }) {
   const { state, busy, note, toggle } = useReminder();
+  const [attempted, setAttempted] = useState(false);
   const [closed, setClosed] = useState(() => {
     try {
       if (localStorage.getItem(MODAL_NEVER_KEY) === "1") return true;
@@ -257,7 +262,15 @@ export function ReminderDailyModal({ blocked = false, streak = 0 }) {
     }
   });
 
-  const eligible = !blocked && !closed && (state === "off" || state === "install");
+  // If the onboarding tour showed today, skip the reminder popup until tomorrow.
+  useEffect(() => {
+    if (!skipToday) return;
+    try { localStorage.setItem(MODAL_DAY_KEY, todayKey()); } catch { /* ignore */ }
+    setClosed(true);
+  }, [skipToday]);
+
+  const justBlocked = attempted && state === "blocked";
+  const eligible = !blocked && !closed && (state === "off" || state === "install" || justBlocked);
 
   useEffect(() => {
     if (!eligible) return undefined;
@@ -283,7 +296,9 @@ export function ReminderDailyModal({ blocked = false, streak = 0 }) {
     setClosed(true);
   };
   const handleTurnOn = async () => {
+    setAttempted(true);
     await toggle();
+    // Only mark shown for today if not blocked — if blocked, keep modal open so user sees unblock help.
     try { localStorage.setItem(MODAL_DAY_KEY, todayKey()); } catch { /* ignore */ }
   };
 
@@ -318,11 +333,15 @@ export function ReminderDailyModal({ blocked = false, streak = 0 }) {
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
           <div>
-            <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "#f97316" }}>
-              Daily 7pm reminder
+            <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: justBlocked ? "#ef4444" : "#f97316" }}>
+              {justBlocked ? "Notifications blocked" : "Daily 7pm reminder"}
             </span>
             <h2 id="rem-modal-title" className="db-h2" style={{ margin: "4px 0 0", fontSize: 20 }}>
-              {isInstall ? "Get 7pm reminders on iPhone" : "Never break your study streak"}
+              {justBlocked
+                ? "Notifications were turned off"
+                : isInstall
+                  ? "Get 7pm reminders on iPhone"
+                  : "Never break your study streak"}
             </h2>
           </div>
           <button
@@ -336,37 +355,50 @@ export function ReminderDailyModal({ blocked = false, streak = 0 }) {
           </button>
         </div>
 
-        <p className="db-small" style={{ margin: "8px 0 0", lineHeight: 1.5 }}>
-          {isInstall
-            ? "In Safari, tap Share → View more → Add to Home Screen, then open Bambo from your Home Screen and switch on Daily reminder."
-            : isAndroidBrowser()
-              ? "Turn on 7pm reminders in one tap below — or install Bambo via the ⋯ menu → Install & create shortcut → Install."
-              : "Get one quick 7pm nudge on days you haven't practised yet. Turn it on in one tap below (or anytime from Initials → Settings)."}
-        </p>
-
-        <ReminderHowToGraphic isInstall={isInstall} streak={streak} />
-
-        {note && <p className="db-small" role="status" style={{ margin: "0 0 10px" }}>{note}</p>}
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {!isInstall ? (
-            <button type="button" className="st-btn st-btn-lg" disabled={busy} onClick={handleTurnOn} style={{ width: "100%" }}>
-              {busy ? "Turning on…" : "🔔 Turn on 7pm reminders"}
-            </button>
-          ) : (
+        {justBlocked ? (
+          <>
+            <p className="db-small" style={{ margin: "10px 0 16px", lineHeight: 1.55 }}>
+              {HELP.blocked}
+            </p>
             <button type="button" className="st-btn st-btn-lg" onClick={snoozeToday} style={{ width: "100%" }}>
               Got it
             </button>
-          )}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2 }}>
-            <button type="button" className="st-btn st-btn-text" onClick={snoozeToday} style={{ fontSize: 13, paddingLeft: 0 }}>
-              Remind me tomorrow
-            </button>
-            <button type="button" className="st-btn st-btn-text" onClick={neverAgain} style={{ fontSize: 12, opacity: 0.7, paddingRight: 0 }}>
-              Don&apos;t show again
-            </button>
-          </div>
-        </div>
+          </>
+        ) : (
+          <>
+            <p className="db-small" style={{ margin: "8px 0 0", lineHeight: 1.5 }}>
+              {isInstall
+                ? "In Safari, tap Share → View more → Add to Home Screen, then open Bambo from your Home Screen and switch on Daily reminder."
+                : isAndroidBrowser()
+                  ? "Turn on 7pm reminders in one tap below — or install Bambo via the ⋯ menu → Install & create shortcut → Install."
+                  : "Get one quick 7pm nudge on days you haven't practised yet. Turn it on in one tap below (or anytime from Initials → Settings)."}
+            </p>
+
+            <ReminderHowToGraphic isInstall={isInstall} streak={streak} />
+
+            {note && <p className="db-small" role="status" style={{ margin: "0 0 10px" }}>{note}</p>}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {!isInstall ? (
+                <button type="button" className="st-btn st-btn-lg" disabled={busy} onClick={handleTurnOn} style={{ width: "100%" }}>
+                  {busy ? "Turning on…" : "🔔 Turn on 7pm reminders"}
+                </button>
+              ) : (
+                <button type="button" className="st-btn st-btn-lg" onClick={snoozeToday} style={{ width: "100%" }}>
+                  Got it
+                </button>
+              )}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2 }}>
+                <button type="button" className="st-btn st-btn-text" onClick={snoozeToday} style={{ fontSize: 13, paddingLeft: 0 }}>
+                  Remind me tomorrow
+                </button>
+                <button type="button" className="st-btn st-btn-text" onClick={neverAgain} style={{ fontSize: 12, opacity: 0.7, paddingRight: 0 }}>
+                  Don&apos;t show again
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
