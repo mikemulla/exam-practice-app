@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import { hasStudentSession } from "../lib/session";
+import { clearInvite, readInvite, saveInvite, takeAfterLogin } from "../lib/invites";
 import BlobBackground from "../components/BlobBackground";
 
 const apiArray = (payload, key) => {
@@ -15,10 +16,28 @@ const COURSE_CACHE_KEY = "signupCoursesCache";
 
 function UserSignupPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   // Already logged in on this device: go straight to the dashboard.
   useEffect(() => {
-    if (hasStudentSession()) navigate("/user-dashboard", { replace: true });
+    if (hasStudentSession()) navigate(takeAfterLogin() || "/user-dashboard", { replace: true });
   }, [navigate]);
+
+  // A classmate's invite (from the link, or saved when they opened bamboapp.me/join/...).
+  const [inviteCode] = useState(() => {
+    const fromLink = String(searchParams.get("invite") || "").trim().toUpperCase();
+    if (/^[A-Z0-9]{3,12}$/.test(fromLink)) {
+      saveInvite(fromLink);
+      return fromLink;
+    }
+    return readInvite();
+  });
+  const [inviter, setInviter] = useState(null);
+  useEffect(() => {
+    if (!inviteCode) return undefined;
+    let live = true;
+    api.get(`/api/invites/${inviteCode}`).then((r) => live && setInviter(r.data)).catch(() => {});
+    return () => { live = false; };
+  }, [inviteCode]);
 
   const [courses, setCourses] = useState(() => {
     try {
@@ -87,11 +106,13 @@ function UserSignupPage() {
         password,
         courseId,
         level: Number(level),
+        ...(inviteCode ? { inviteCode } : {}),
       });
 
       localStorage.setItem("userToken", response.data.token);
       localStorage.setItem("userInfo", JSON.stringify(response.data.user));
-      navigate("/user-dashboard");
+      clearInvite();
+      navigate(takeAfterLogin() || "/user-dashboard");
     } catch (error) {
       console.error("Signup error:", error);
       alert(error.message || "Signup failed");
@@ -228,6 +249,12 @@ function UserSignupPage() {
             >
               Create your account and start practicing today.
             </p>
+            {inviter && (
+              <p className="su-invite">
+                <span aria-hidden="true">🎁</span>
+                <span><b>{inviter.name} invited you.</b> Finish your first test and you both get +{inviter.reward} AI tutor questions.</span>
+              </p>
+            )}
           </div>
 
           {/* Form */}

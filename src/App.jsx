@@ -45,6 +45,8 @@ import PublicQuickReviewDetailPage from "./pages/PublicQuickReviewDetailPage";
 import SampleQuestionsPage from "./pages/SampleQuestionsPage";
 import StudyGuidePage from "./pages/StudyGuidePage";
 import BamboLoader from "./components/BamboLoader";
+import JoinPage from "./pages/JoinPage";
+import ChallengePage from "./pages/ChallengePage";
 
 // three.js is large, so the 3D viewers are only downloaded when someone opens them.
 import { AnatomyNotesIndex, AnatomyNotesRegion } from "./anatomy/AnatomyNotesPage";
@@ -78,6 +80,8 @@ export function AppRoutes() {
         <Route path="/admin-login" element={<AdminLoginPage />} />
         <Route path="/user-login" element={<UserLoginPage />} />
         <Route path="/user-signup" element={<UserSignupPage />} />
+        <Route path="/join/:code" element={<JoinPage />} />
+        <Route path="/c/:code" element={<ChallengePage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/email-preferences" element={<EmailPreferencesPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
@@ -170,6 +174,14 @@ export function AppRoutes() {
           element={
             <ProtectedUserRoute>
               <TopicSelectionPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/test/challenge/:code"
+          element={
+            <ProtectedUserRoute>
+              <SubjectTestPage />
             </ProtectedUserRoute>
           }
         />

@@ -3,9 +3,11 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import confetti from "canvas-confetti";
 import api from "../lib/api";
 import { drawShareCard, shareText } from "../lib/shareCard";
+import { challengeLink, copyText, inviteLink, shortLink, whatsappHref } from "../lib/invites";
 import { ReminderPrompt } from "../components/DailyReminder";
 import BamboLoader from "../components/BamboLoader";
 import MistakeTutor from "../components/MistakeTutor";
+import UiIcon from "../components/UiIcon";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -73,13 +75,21 @@ function Sheet({ title, children, onClose }) {
 // Share a finished score: a story-sized image and a WhatsApp-ready text with a coloured answer grid.
 function ShareSheet({ info, onClose }) {
   const [streak, setStreak] = useState(null);
+  const [link, setLink] = useState(null);
   const [image, setImage] = useState(null);
   const [note, setNote] = useState("");
   useEffect(() => {
     let live = true;
-    api.get("/api/results/me/summary", { _tokenType: "user" })
-      .then((r) => live && setStreak(Number(r.data?.streak || 0)))
-      .catch(() => live && setStreak(0));
+    const opts = { _tokenType: "user" };
+    // The student's invite link goes on the card, so every shared score is also an invitation.
+    Promise.all([
+      api.get("/api/results/me/summary", opts).then((r) => Number(r.data?.streak || 0)).catch(() => 0),
+      api.get("/api/invites/me", opts).then((r) => (r.data?.code ? inviteLink(r.data.code) : null)).catch(() => null),
+    ]).then(([s, l]) => {
+      if (!live) return;
+      setLink(l);
+      setStreak(s);
+    });
     return () => { live = false; };
   }, []);
   // The results screen rebuilds `info` on every render, so redraw only when its content changes.
@@ -88,14 +98,14 @@ function ShareSheet({ info, onClose }) {
     if (streak === null) return undefined;
     let live = true;
     let url = null;
-    drawShareCard({ ...JSON.parse(infoKey), streak }).then((blob) => {
+    drawShareCard({ ...JSON.parse(infoKey), streak, link: link ? shortLink(link) : null }).then((blob) => {
       if (!live || !blob) return;
       url = URL.createObjectURL(blob);
       setImage({ blob, url });
     }).catch(() => {});
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
-  }, [infoKey, streak]);
-  const text = streak === null ? "" : shareText({ ...info, streak });
+  }, [infoKey, streak, link]);
+  const text = streak === null ? "" : shareText({ ...info, streak, link });
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setNote("Copied. Paste it into WhatsApp or your class group."); }
     catch { setNote("Copying isn't allowed here. Press and hold the text to copy it."); }
@@ -123,6 +133,48 @@ function ShareSheet({ info, onClose }) {
             <button type="button" className="st-btn st-btn-outline" onClick={copy}>Copy text</button>
             {image && <a className="st-btn st-btn-outline" href={image.url} download="bambo-score.png">Save image</a>}
           </div>
+          {note && <p className="db-small" role="status">{note}</p>}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+// "Challenge a classmate": the same questions, sent as a link. The score stays hidden.
+function ChallengeSheet({ resultId, info, onClose }) {
+  const [state, setState] = useState({ status: "loading" });
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    let live = true;
+    api.post("/api/challenges", { resultId }, { _tokenType: "user" })
+      .then((r) => live && setState({ status: "ready", c: r.data }))
+      .catch((err) => live && setState({ status: "error", message: err?.data?.message || "We couldn't make the challenge. Check your connection and try again." }));
+    return () => { live = false; };
+  }, [resultId]);
+  const c = state.c;
+  const link = c ? challengeLink(c.code) : "";
+  const text = c
+    ? `⚔️ I just did ${c.total} ${c.subjectName || info.subjectName || ""} questions on Bambo${c.topicName ? ` (${c.topicName})` : ""}.\nSame questions, same time. Can you beat my score?\n${link}`
+    : "";
+  const copy = async () => setNote((await copyText(link)) ? "Link copied. Paste it into WhatsApp or your class group." : "Copying isn't allowed here. Press and hold the link to copy it.");
+  return (
+    <Sheet title="Challenge a classmate" onClose={onClose}>
+      {state.status === "loading" && <p className="db-small">Making your challenge link…</p>}
+      {state.status === "error" && <div className="rs-banner" role="alert">{state.message}</div>}
+      {c && (
+        <div className="sh-body">
+          <p>They get the <b>same {c.total} questions</b> with the same time. Your score stays locked until they submit. The link expires in 48 hours.</p>
+          <div className="ch-chips left">
+            {c.subjectName && <span>{c.subjectName}</span>}
+            {c.topicName && <span>{c.topicName}</span>}
+            <span>{c.total} Qs</span>
+          </div>
+          <button type="button" className="inv-link light" onClick={copy} aria-label="Copy the challenge link">
+            <span>{shortLink(link)}</span><UiIcon name="copy" size={18} />
+          </button>
+          <div className="ch-message">{text.split("\n").slice(0, -1).join(" ")}<br /><span>{shortLink(link)}</span></div>
+          <a className="st-btn st-btn-lg inv-wa" href={whatsappHref(text)} target="_blank" rel="noopener noreferrer"><UiIcon name="chat" size={18} /> Send on WhatsApp</a>
+          <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={copy}><UiIcon name="copy" size={18} /> Copy challenge link</button>
           {note && <p className="db-small" role="status">{note}</p>}
         </div>
       )}
@@ -189,6 +241,7 @@ function SubjectTestPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
+  const challengeCode = params.code || "";
   const routeSubjectId = params.subjectId || searchParams.get("subjectId") || "";
   const routeTopicId = params.topicId || searchParams.get("topicId") || "";
   const retryOf = searchParams.get("retry") || "";
@@ -214,6 +267,7 @@ function SubjectTestPage() {
   const [review, setReview] = useState({ list: [], pos: 0, kind: "mistakes" });
   const [reportFor, setReportFor] = useState(null); // question being reported
   const [shareOpen, setShareOpen] = useState(false);
+  const [challengeOpen, setChallengeOpen] = useState(false);
   const [reported, setReported] = useState(() => new Set());
 
   const [resumed, setResumed] = useState(false);
@@ -240,17 +294,23 @@ function SubjectTestPage() {
             : isRandom
               ? { subjectId: routeSubjectId, mode: "random", limit: requestedLimit }
               : { subjectId: routeSubjectId, mode: "subject" };
-        const start = resumeId
-          ? await api.get(`/api/tests/${resumeId}`, opts)
-          : await api.post("/api/tests/start", body, opts);
+        const start = challengeCode
+          ? await api.post(`/api/challenges/${encodeURIComponent(challengeCode)}/start`, {}, opts)
+          : resumeId
+            ? await api.get(`/api/tests/${resumeId}`, opts)
+            : await api.post("/api/tests/start", body, opts);
         if (cancelled) return;
         const data = start.data || {};
         const subjectId = data.subjectId || routeSubjectId;
         const topicId = data.topicId || routeTopicId || null;
-        const [subjectRes, topicRes] = await Promise.all([
-          subjectId ? api.get(`/api/subjects/${subjectId}`, opts).catch(() => null) : null,
-          topicId ? api.get(`/api/topics/${topicId}`, opts).catch(() => null) : null,
-        ]);
+        const ch = data.challenge || null;
+        // A challenge already carries its subject and topic names.
+        const [subjectRes, topicRes] = ch
+          ? [{ data: { name: ch.subjectName, level: ch.level } }, { data: { name: ch.topicName } }]
+          : await Promise.all([
+            subjectId ? api.get(`/api/subjects/${subjectId}`, opts).catch(() => null) : null,
+            topicId ? api.get(`/api/topics/${topicId}`, opts).catch(() => null) : null,
+          ]);
         if (cancelled) return;
         sessionIdRef.current = data.sessionId;
         finishingRef.current = false;
@@ -266,6 +326,7 @@ function SubjectTestPage() {
           level: subjectRes?.data?.level || null,
           topicName: topicRes?.data?.name || "",
           duration,
+          challenge: ch,
         });
         setQuestions(data.questions || []);
         setImages({});
@@ -273,7 +334,7 @@ function SubjectTestPage() {
         setIndex(Math.min(Number(saved.index || 0), Math.max((data.questions || []).length - 1, 0)));
         setAnswers(Object.fromEntries((saved.answers || []).filter((a) => a.selectedAnswer != null).map((a) => [a.questionId, a.selectedAnswer])));
         setFlagged(new Set(saved.flagged || []));
-        setResumed(Boolean(resumeId));
+        setResumed(Boolean(resumeId) || Boolean((saved.answers || []).length));
         setTimeLeft(remaining);
         setResult(null);
         setGradeError("");
@@ -306,6 +367,11 @@ function SubjectTestPage() {
       } catch (err) {
         if (cancelled) return;
         console.error("Failed to start test:", err);
+        // Already taken, or it's the student's own: show the challenge page instead.
+        if (challengeCode && ["taken", "own"].includes(err?.data?.reason)) {
+          navigate(`/c/${challengeCode}`, { replace: true });
+          return;
+        }
         const status = err?.status ?? err?.response?.status;
         const serverMessage = err?.data?.message ?? err?.response?.data?.message;
         setLoadError(
@@ -319,7 +385,7 @@ function SubjectTestPage() {
     return () => {
       cancelled = true;
     };
-  }, [routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, attempt]);
+  }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, attempt, navigate]);
 
   /* submit to the server for marking */
   const finishTest = useCallback(
@@ -356,6 +422,8 @@ function SubjectTestPage() {
           resultId: data.resultId || null,
           previous: data.previous || null,
           badges: data.unlockedBadges || [],
+          inviteReward: data.inviteReward || null,
+          challenge: data.challenge || null,
         });
         setPhase("results");
         window.scrollTo({ top: 0 });
@@ -510,16 +578,23 @@ function SubjectTestPage() {
 
   /* labels */
   const testName =
-    meta.mode === "review"
+    meta.mode === "challenge"
+      ? `Challenge from ${meta.challenge?.creatorName || "a classmate"}`
+      : meta.mode === "review"
       ? `Spaced review${meta.subjectName ? ` · ${meta.subjectName}` : ""}`
       : meta.mode === "mistakes"
       ? `Mistake practice${meta.subjectName ? ` · ${meta.subjectName}` : ""}`
       : meta.mode === "retry"
       ? `Retry: ${meta.topicName || meta.subjectName || "missed questions"}`
       : meta.topicName || (meta.mode === "random" ? `Random mix · ${questions.length} questions` : "Full subject test");
-  const subLabel = meta.mode === "review" ? "Questions due for review" : meta.mode === "retry" || meta.mode === "mistakes" ? "Only questions you got wrong" : meta.subjectName;
+  const subLabel = meta.mode === "challenge" ? [meta.subjectName, meta.topicName].filter(Boolean).join(" · ") : meta.mode === "review" ? "Questions due for review" : meta.mode === "retry" || meta.mode === "mistakes" ? "Only questions you got wrong" : meta.subjectName;
   const backToTopics = () => navigate(meta.subjectId ? `/subject/${meta.subjectId}/topics` : "/user");
   const retake = () => {
+    if (meta.mode === "challenge") {
+      // A challenge is answered once: practise the same topic as a normal test.
+      navigate(meta.topicId ? `/test/topic/${meta.topicId}` : `/test/subject/${meta.subjectId}`);
+      return;
+    }
     if (resumeId) {
       // A resumed test's URL points at the old session; start a brand-new one instead.
       const q = meta.mode === "topic" && meta.topicId ? `/test/topic/${meta.topicId}` : meta.mode === "random" ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}` : meta.mode === "mistakes" ? `/test/subject/${meta.subjectId}?mode=mistakes` : meta.mode === "review" ? "/mistakes" : `/test/subject/${meta.subjectId}`;
@@ -540,10 +615,10 @@ function SubjectTestPage() {
 
   const isCorrect = (q) => answers[q._id] != null && answers[q._id] === q.correctAnswer;
   const mistakes = questions.filter((q) => !isCorrect(q));
-  const openReview = (kind, startId) => {
+  const openReview = (kind, startId, ai = false) => {
     const list = kind === "mistakes" ? mistakes : questions;
     const pos = Math.max(0, startId ? list.findIndex((q) => q._id === startId) : 0);
-    setReview({ list, pos, kind });
+    setReview({ list, pos, kind, ai });
     setPhase("review");
     window.scrollTo({ top: 0 });
   };
@@ -588,7 +663,7 @@ function SubjectTestPage() {
     };
     const p = pct(result.score, result.total);
     const change = result.previous ? p - pct(result.previous.score, result.previous.total) : null;
-    const countsForBoard = !result.stopped && !["retry", "mistakes", "review"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
+    const countsForBoard = !result.stopped && !["retry", "mistakes", "review", "challenge"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
     return (
       <div className="tt">
         <header className="tt-plain-top">
@@ -599,6 +674,18 @@ function SubjectTestPage() {
           </div>
         </header>
         <main className="tt-body" style={{ paddingBottom: 40 }}>
+          {result.challenge && (
+            <section className="rs-card ch-result-cta">
+              <p><UiIcon name="swords" size={18} /> {meta.challenge?.creatorName || "Your classmate"}'s score is unlocked</p>
+              <button type="button" className="st-btn st-btn-lg" onClick={() => navigate(`/c/${result.challenge.code}`)}>See who won</button>
+            </section>
+          )}
+          {result.inviteReward && (
+            <div className="rs-card inv-reward" role="status">
+              <span className="inv-reward-icon"><UiIcon name="gift" size={20} /></span>
+              <span>You and {result.inviteReward.inviterName} both got <b>+{result.inviteReward.amount} AI tutor questions</b> for finishing your first test.</span>
+            </div>
+          )}
           {result.stopped && (
             <div className="rs-banner">You stopped this test, so it wasn't saved and doesn't count. Here are the corrections for the questions you answered.</div>
           )}
@@ -632,19 +719,7 @@ function SubjectTestPage() {
             </div>
           ))}
 
-          {!result.stopped && (
-            <button type="button" className="st-btn st-btn-outline st-btn-lg sh-open" onClick={() => setShareOpen(true)}>
-              <span aria-hidden="true">📤</span> Share my score
-            </button>
-          )}
-          {!result.stopped && <ReminderPrompt context="results" />}
-          {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
-
-          {!result.stopped && !result.resultId && (
-            <div className="rs-banner">Your score was marked, but the tutor isn't available for this attempt.</div>
-          )}
-
-          <section className="rs-card">
+                    <section className="rs-card">
             <div className="rs-head">
               <h2>Every question</h2>
               <span>✓ right · ✕ wrong · – skipped · orange ring = flagged</span>
@@ -668,10 +743,28 @@ function SubjectTestPage() {
             </div>
           </section>
 
+          {!result.stopped && (
+            <button type="button" className="st-btn st-btn-lg sh-open" onClick={() => setShareOpen(true)}>
+              <UiIcon name="share" size={18} /> Share my score
+            </button>
+          )}
+          {!result.stopped && result.resultId && ["subject", "topic", "random"].includes(meta.mode) && (
+            <button type="button" className="st-btn st-btn-outline st-btn-lg sh-open" onClick={() => setChallengeOpen(true)}>
+              <UiIcon name="swords" size={19} /> Challenge a classmate
+            </button>
+          )}
+          {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
+          {challengeOpen && <ChallengeSheet resultId={result.resultId} info={shareInfo} onClose={() => setChallengeOpen(false)} />}
+
+          {!result.stopped && !result.resultId && (
+            <div className="rs-banner">Your score was marked, but the tutor isn't available for this attempt.</div>
+          )}
+          {!result.stopped && <ReminderPrompt context="results" />}
+
           <section className="rs-stack">
             {mistakes.length > 0 ? (
               <button type="button" className="st-btn st-btn-lg" onClick={() => openReview("mistakes")}>
-                Review {mistakes.length} mistake{mistakes.length === 1 ? "" : "s"}{result.resultId ? " with the tutor" : ""}
+                Review my {mistakes.length} mistake{mistakes.length === 1 ? "" : "s"}
               </button>
             ) : (
               <button type="button" className="st-btn st-btn-lg" onClick={() => openReview("all")}>Read the explanations</button>
@@ -682,7 +775,7 @@ function SubjectTestPage() {
               </button>
             )}
             <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={retake}>
-              {meta.mode === "random" ? "New random mix" : meta.mode === "mistakes" ? "Practise my remaining mistakes" : meta.mode === "review" ? "Back to my review" : "Retake the whole test"}
+              {meta.mode === "challenge" ? "Practise this topic" : meta.mode === "random" ? "New random mix" : meta.mode === "mistakes" ? "Practise my remaining mistakes" : meta.mode === "review" ? "Back to my review" : "Retake the whole test"}
             </button>
             <button type="button" className="st-btn st-btn-text st-btn-lg" onClick={backToTopics}>Back to topics</button>
           </section>
@@ -746,6 +839,7 @@ function SubjectTestPage() {
               {q.explanation}
             </div>
           )}
+          {wrong && !result?.stopped && result?.resultId && <MistakeTutor key={q._id} resultId={result.resultId} questionId={q._id} autoOpen={Boolean(review.ai)} correctAnswer={q.correctAnswer} myAnswer={mine} />}
           <div className="rv-report">
             {reported.has(q._id) ? (
               <span>✓ Thanks, you reported this question. We'll check it.</span>
@@ -755,7 +849,6 @@ function SubjectTestPage() {
               </button>
             )}
           </div>
-          {wrong && !result?.stopped && result?.resultId && <MistakeTutor key={q._id} resultId={result.resultId} questionId={q._id} />}
           {reportFor && (
             <ReportSheet
               question={reportFor}

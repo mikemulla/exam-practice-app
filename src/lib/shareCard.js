@@ -14,13 +14,14 @@ export function shareHeading({ level, subjectName }) {
   return ["Bambo", [level ? `${level}L` : null, subjectName || null].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
 }
 
-export function shareText({ level, subjectName, title, score, total, cells, streak }) {
+// link: the student's invite link, so the shared score doubles as an invitation.
+export function shareText({ level, subjectName, title, score, total, cells, streak, link }) {
   const lines = [shareHeading({ level, subjectName })];
   if (title && title !== subjectName) lines.push(title);
   lines.push(`${score}/${total}${streak > 0 ? ` · 🔥 ${streak}-day streak` : ""}`);
   const cols = gridColumns(cells.length);
   for (let i = 0; cols && i < cells.length; i += cols) lines.push(cells.slice(i, i + cols).map((c) => SQUARE[c]).join(""));
-  lines.push(`Can you beat me? ${SITE}`);
+  lines.push(link ? `Can you beat me? Join with my link:\n${link}` : `Can you beat me? ${SITE}`);
   return lines.join("\n");
 }
 
@@ -58,7 +59,7 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 // Draws a 1080 x 1920 card (the size of a WhatsApp or Instagram status) and returns a PNG blob.
-export async function drawShareCard({ level, subjectName, title, score, total, cells, streak }) {
+export async function drawShareCard({ level, subjectName, title, score, total, cells, streak, link }) {
   const W = 1080;
   const H = 1920;
   const canvas = document.createElement("canvas");
@@ -349,7 +350,7 @@ export async function drawShareCard({ level, subjectName, title, score, total, c
   ctx.fillText("Can you beat my score?", W / 2, H - 252);
 
   ctx.font = font(800, 48);
-  const url = SITE;
+  const url = link || SITE;
   const uw = ctx.measureText(url).width + 130;
   const btnX = (W - uw) / 2;
   const btnY = H - 202;

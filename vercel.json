@@ -436,6 +436,18 @@
       "destination": "/app-shell.html"
     },
     {
+      "source": "/test/challenge/:code",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/c/:code",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/join/:code",
+      "destination": "/app-shell.html"
+    },
+    {
       "source": "/test/topic/:topicId",
       "destination": "/app-shell.html"
     },

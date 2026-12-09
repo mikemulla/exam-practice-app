@@ -7,6 +7,7 @@ import LeaderboardPanel from "../components/LeaderboardPanel";
 import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
 import { ReminderDailyModal } from "../components/DailyReminder";
+import InviteCard from "../components/InviteCard";
 import "../styles/student.css";
 import "../styles/dashboard.css";
 
@@ -74,14 +75,14 @@ function retakePath(result) {
   const subjectId = idOf(result.subjectId);
   const topicId = idOf(result.topicId);
   if (result.mode === "mistakes" || result.mode === "review") return "/mistakes";
-  if (result.mode === "topic" && topicId) return `/test/topic/${topicId}`;
+  if ((result.mode === "topic" || result.mode === "challenge") && topicId) return `/test/topic/${topicId}`;
   if (result.mode === "random" && subjectId)
     return `/test/subject/${subjectId}?mode=random&limit=${result.total || 20}`;
   if (subjectId) return `/test/subject/${subjectId}`;
   return "/user";
 }
 
-const MODE_LABEL = { topic: "Topic test", subject: "Full subject test", random: "Random test", retry: "Retry of missed questions", mistakes: "Mistake practice", review: "Spaced review" };
+const MODE_LABEL = { topic: "Topic test", subject: "Full subject test", random: "Random test", retry: "Retry of missed questions", mistakes: "Mistake practice", review: "Spaced review", challenge: "Challenge" };
 
 /* Per-topic stats from the result history (newest first). */
 function buildTopicStats(results) {
@@ -459,6 +460,8 @@ export default function UserDashboardPage() {
                 ))}
               </div>
             </section>
+
+            <InviteCard blocked={tourOpen || Boolean(badgePopup)} />
 
             <section className="db-grid-4" aria-label="Your numbers">
               <div className="db-stat">

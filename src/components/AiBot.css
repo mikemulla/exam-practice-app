@@ -1,0 +1,53 @@
+.ai-bot { flex: none; overflow: visible; }
+.ai-bot .bot-hop, .ai-bot .bot-shadow, .ai-bot .bot-arm, .ai-bot .bot-eyes, .ai-bot .bot-spark, .ai-bot .bot-tip-glow { transform-box: fill-box; }
+.ai-bot .bot-hop { transform-origin: 50% 100%; }
+.ai-bot .bot-shadow { transform-origin: 50% 50%; }
+.ai-bot .bot-arm { transform-origin: 50% 100%; }
+.ai-bot .bot-eyes { transform-origin: 50% 50%; }
+.ai-bot .bot-spark { transform-origin: 50% 50%; opacity: .9; }
+.ai-bot .bot-tip-glow { transform-origin: 50% 50%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Double hop with a squash and stretch, then rest. Starts 1.5 s in, so the student reads the answer first. */
+  .ai-bot.is-calling .bot-hop { animation: aiBotHop 3.6s ease-in-out 1.5s 5 both; }
+  .ai-bot.is-calling .bot-shadow { animation: aiBotShadow 3.6s ease-in-out 1.5s 5 both; }
+  .ai-bot.is-calling .bot-arm { animation: aiBotWave 3.6s ease-in-out 1.5s 5 both; }
+  .ai-bot .bot-eyes { animation: aiBotBlink 4.6s ease-in-out infinite; }
+  .ai-bot .bot-tip-glow { animation: aiBotGlow 2.2s ease-in-out infinite; }
+  .ai-bot .bot-spark { animation: aiBotTwinkle 2.6s ease-in-out infinite; }
+  .ai-bot .bot-spark.s2 { animation-delay: 1.3s; }
+}
+
+@keyframes aiBotHop {
+  0%, 40%, 100% { transform: translateY(0) scale(1, 1); }
+  4% { transform: translateY(1px) scale(1.06, .94); }    /* get ready */
+  12% { transform: translateY(-10px) scale(.95, 1.05); } /* first jump */
+  20% { transform: translateY(0) scale(1.04, .96); }     /* land */
+  28% { transform: translateY(-5px) scale(.98, 1.02); }  /* smaller second hop */
+  35% { transform: translateY(0) scale(1, 1); }          /* settle */
+}
+@keyframes aiBotShadow {
+  0%, 40%, 100% { transform: scale(1); opacity: .28; }
+  12% { transform: scale(.6); opacity: .12; }
+  20% { transform: scale(1.05); opacity: .3; }
+  28% { transform: scale(.8); opacity: .18; }
+}
+@keyframes aiBotWave {
+  0%, 40%, 100% { transform: rotate(0deg); }
+  10% { transform: rotate(-22deg); }
+  18% { transform: rotate(14deg); }
+  26% { transform: rotate(-18deg); }
+  34% { transform: rotate(6deg); }
+}
+@keyframes aiBotBlink {
+  0%, 91%, 97%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(.12); }
+}
+@keyframes aiBotGlow {
+  0%, 100% { opacity: .35; transform: scale(.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes aiBotTwinkle {
+  0%, 100% { opacity: .25; transform: scale(.7); }
+  50% { opacity: 1; transform: scale(1.1); }
+}

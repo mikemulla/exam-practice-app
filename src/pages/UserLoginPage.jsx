@@ -2,13 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { hasStudentSession } from "../lib/session";
+import { takeAfterLogin } from "../lib/invites";
 import BlobBackground from "../components/BlobBackground";
 
 function UserLoginPage() {
   const navigate = useNavigate();
   // Already logged in on this device: go straight to the dashboard.
   useEffect(() => {
-    if (hasStudentSession()) navigate("/user-dashboard", { replace: true });
+    if (hasStudentSession()) navigate(takeAfterLogin() || "/user-dashboard", { replace: true });
   }, [navigate]);
 
   const [email, setEmail] = useState("");
@@ -28,7 +29,7 @@ function UserLoginPage() {
       localStorage.setItem("userToken", response.data.token);
       localStorage.setItem("userInfo", JSON.stringify(response.data.user));
 
-      navigate("/user-dashboard");
+      navigate(takeAfterLogin() || "/user-dashboard");
     } catch (err) {
       console.error("Login error:", err);
       setError(err.message || "Login failed. Please try again.");
