@@ -6,7 +6,7 @@ import BamboLoader from "../components/BamboLoader";
 import LeaderboardPanel from "../components/LeaderboardPanel";
 import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
-import { ReminderPrompt } from "../components/DailyReminder";
+import { ReminderPrompt, ReminderDailyModal } from "../components/DailyReminder";
 import "../styles/student.css";
 import "../styles/dashboard.css";
 
@@ -682,6 +682,7 @@ export default function UserDashboardPage() {
       </main>
 
       {tourOpen && <OnboardingTour onDone={finishTour} />}
+      <ReminderDailyModal blocked={tourOpen || Boolean(badgePopup)} streak={summary.streak} />
 
       {badgePopup && !tourOpen && (
         <div className="db-toast" role="status">

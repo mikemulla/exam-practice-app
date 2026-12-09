@@ -4,6 +4,13 @@ import { reminderState, sendTestReminder, turnOffReminders, turnOnReminders } fr
 
 const DISMISS_KEY = "reminderPromptDismissed";
 const INSTALL_DISMISS_KEY = "reminderInstallDismissed";
+const MODAL_DAY_KEY = "reminderModalLastDay";
+const MODAL_NEVER_KEY = "reminderModalNever";
+
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 const HELP = {
   install: "On iPhone, add Bambo to your Home Screen first (Share, then Add to Home Screen) and open it from there. Then you can turn on reminders.",
@@ -117,6 +124,235 @@ export function ReminderPrompt({ context = "dashboard" }) {
       <div className="rem-actions">
         <button type="button" className="st-btn" disabled={busy} onClick={toggle}>Turn on</button>
         <button type="button" className="st-btn st-btn-text" onClick={dismiss}>Not now</button>
+      </div>
+    </div>
+  );
+}
+
+// Visual how-to graphic rendered inside the daily popup (crisp SVG + UI mockup, zero network wait).
+function ReminderHowToGraphic({ isInstall, streak = 0 }) {
+  const streakText = streak > 0 ? `Keep your 🔥 ${streak}-day streak` : "Keep your 🔥 7-day streak";
+  return (
+    <div
+      style={{
+        borderRadius: 16,
+        background: "linear-gradient(145deg, #0b1430 0%, #111c3a 100%)",
+        padding: 16,
+        color: "#ffffff",
+        border: "1px solid rgba(255,255,255,0.12)",
+        margin: "12px 0 14px",
+      }}
+    >
+      {/* Mock 7pm notification preview */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          background: "rgba(30,41,59,0.92)",
+          border: "1px solid rgba(255,255,255,0.16)",
+          borderRadius: 14,
+          padding: "11px 13px",
+          boxShadow: "0 10px 26px rgba(0,0,0,0.35)",
+        }}
+      >
+        <div
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            background: "linear-gradient(135deg, #2563eb, #0ea5e9)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontFamily: "Georgia, serif",
+            fontWeight: 800,
+            fontSize: 21,
+            flexShrink: 0,
+          }}
+        >
+          B
+        </div>
+        <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            <strong style={{ fontSize: 13.5, color: "#fff" }}>{streakText}</strong>
+            <span style={{ fontSize: 11, color: "#94a3b8" }}>7:00 PM</span>
+          </div>
+          <div style={{ fontSize: 12, color: "#cbd5e1", marginTop: 2, lineHeight: 1.35 }}>
+            One quick practice keeps your streak alive.
+          </div>
+        </div>
+      </div>
+
+      {/* Visual step strip */}
+      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, textAlign: "center" }}>
+        {(isInstall
+          ? [
+              { n: "1", icon: "⬆️", title: "Tap Share", sub: "In Safari" },
+              { n: "2", icon: "➕", title: "Home Screen", sub: "Open as Web App" },
+              { n: "3", icon: "🔔", title: "Turn On", sub: "Initials → Settings" },
+            ]
+          : [
+              { n: "1", icon: "AA", title: "Your initials", sub: "Top-right corner" },
+              { n: "2", icon: "⚙️", title: "Settings", sub: "Daily reminder" },
+              { n: "3", icon: "✓", title: "Switch ON", sub: "Tap Allow" },
+            ]
+        ).map((s) => (
+          <div
+            key={s.n}
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.10)",
+              borderRadius: 12,
+              padding: "9px 6px",
+            }}
+          >
+            <div
+              style={{
+                width: 28,
+                height: 28,
+                margin: "0 auto 5px",
+                borderRadius: "50%",
+                background: s.icon === "✓" ? "#22c55e" : "rgba(56,189,248,0.22)",
+                color: s.icon === "✓" ? "#052e16" : "#7dd3fc",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: 800,
+                fontSize: s.icon === "AA" ? 11 : 14,
+              }}
+            >
+              {s.icon}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#f8fafc", lineHeight: 1.2 }}>{s.title}</div>
+            <div style={{ fontSize: 10.5, color: "#94a3b8", marginTop: 2, lineHeight: 1.2 }}>{s.sub}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Daily modal popup (at most once per calendar day) for users who haven't turned 7pm reminders on yet.
+export function ReminderDailyModal({ blocked = false, streak = 0 }) {
+  const { state, busy, note, toggle } = useReminder();
+  const [closed, setClosed] = useState(() => {
+    try {
+      if (localStorage.getItem(MODAL_NEVER_KEY) === "1") return true;
+      return localStorage.getItem(MODAL_DAY_KEY) === todayKey();
+    } catch {
+      return false;
+    }
+  });
+
+  const eligible = !blocked && !closed && (state === "off" || state === "install");
+
+  useEffect(() => {
+    if (!eligible) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        try { localStorage.setItem(MODAL_DAY_KEY, todayKey()); } catch { /* ignore */ }
+        setClosed(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [eligible]);
+
+  if (!eligible) return null;
+
+  const isInstall = state === "install";
+  const snoozeToday = () => {
+    try { localStorage.setItem(MODAL_DAY_KEY, todayKey()); } catch { /* ignore */ }
+    setClosed(true);
+  };
+  const neverAgain = () => {
+    try { localStorage.setItem(MODAL_NEVER_KEY, "1"); } catch { /* ignore */ }
+    setClosed(true);
+  };
+  const handleTurnOn = async () => {
+    await toggle();
+    try { localStorage.setItem(MODAL_DAY_KEY, todayKey()); } catch { /* ignore */ }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rem-modal-title"
+      onMouseDown={(e) => e.target === e.currentTarget && snoozeToday()}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 1200,
+        background: "rgba(2, 6, 23, 0.62)",
+        backdropFilter: "blur(4px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      }}
+    >
+      <div
+        className="db-card"
+        style={{
+          width: "100%",
+          maxWidth: 420,
+          padding: 22,
+          borderRadius: 20,
+          boxShadow: "0 24px 64px rgba(0,0,0,0.45)",
+          position: "relative",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+          <div>
+            <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "#f97316" }}>
+              Daily 7pm reminder
+            </span>
+            <h2 id="rem-modal-title" className="db-h2" style={{ margin: "4px 0 0", fontSize: 20 }}>
+              {isInstall ? "Get 7pm reminders on iPhone" : "Never break your study streak"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            className="st-btn st-btn-text"
+            aria-label="Close"
+            onClick={snoozeToday}
+            style={{ padding: "4px 8px", fontSize: 18, lineHeight: 1 }}
+          >
+            ✕
+          </button>
+        </div>
+
+        <p className="db-small" style={{ margin: "8px 0 0", lineHeight: 1.5 }}>
+          {isInstall
+            ? "Add Bambo to your Home Screen from Safari, then switch on Daily reminder in Settings."
+            : "Get one quick 7pm nudge on days you haven't practised yet. Turn it on in one tap below (or anytime from Initials → Settings)."}
+        </p>
+
+        <ReminderHowToGraphic isInstall={isInstall} streak={streak} />
+
+        {note && <p className="db-small" role="status" style={{ margin: "0 0 10px" }}>{note}</p>}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {!isInstall ? (
+            <button type="button" className="st-btn st-btn-lg" disabled={busy} onClick={handleTurnOn} style={{ width: "100%" }}>
+              {busy ? "Turning on…" : "🔔 Turn on 7pm reminders"}
+            </button>
+          ) : (
+            <button type="button" className="st-btn st-btn-lg" onClick={snoozeToday} style={{ width: "100%" }}>
+              Got it
+            </button>
+          )}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2 }}>
+            <button type="button" className="st-btn st-btn-text" onClick={snoozeToday} style={{ fontSize: 13, paddingLeft: 0 }}>
+              Remind me tomorrow
+            </button>
+            <button type="button" className="st-btn st-btn-text" onClick={neverAgain} style={{ fontSize: 12, opacity: 0.7, paddingRight: 0 }}>
+              Don&apos;t show again
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
