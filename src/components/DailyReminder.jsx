@@ -13,10 +13,16 @@ const todayKey = () => {
 };
 
 const HELP = {
-  install: "On iPhone, add Bambo to your Home Screen first (Share, then Add to Home Screen) and open it from there. Then you can turn on reminders.",
+  install: "On iPhone, open Bambo in Safari, tap Share → View more → Add to Home Screen, and open it from there. Then you can turn on reminders.",
   blocked: "Notifications are blocked for Bambo. On iPhone, go to Settings → Notifications → Bambo and turn on Allow Notifications (if Bambo isn't listed, delete it from your Home Screen and re-add it from Safari). On desktop/Android, allow notifications in the browser site settings, then reload.",
   unsupported: "This browser can't show notifications. Try Chrome on Android or Bambo installed on your Home Screen.",
 };
+
+function isAndroidBrowser() {
+  if (typeof navigator === "undefined") return false;
+  const standalone = window.matchMedia?.("(display-mode: standalone)").matches;
+  return /android/i.test(navigator.userAgent || "") && !standalone;
+}
 
 function useReminder() {
   const [state, setState] = useState(null);
@@ -94,7 +100,7 @@ export function ReminderPrompt({ context = "dashboard" }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ display: "block" }}>Get 7pm streak reminders on iPhone</strong>
           <span className="db-small">
-            Tap Share → Add to Home Screen (with Open as Web App on), then open Bambo from your Home Screen to turn reminders on.
+            Tap Share → View more → Add to Home Screen, then open Bambo from your Home Screen to turn reminders on.
           </span>
         </div>
         <div className="rem-actions">
@@ -189,14 +195,20 @@ function ReminderHowToGraphic({ isInstall, streak = 0 }) {
         {(isInstall
           ? [
               { n: "1", icon: "⬆️", title: "Tap Share", sub: "In Safari" },
-              { n: "2", icon: "➕", title: "Home Screen", sub: "Open as Web App" },
-              { n: "3", icon: "🔔", title: "Turn On", sub: "Initials → Settings" },
+              { n: "2", icon: "⋯", title: "View more", sub: "In the share sheet" },
+              { n: "3", icon: "➕", title: "Add to Home", sub: "Then open & allow" },
             ]
-          : [
-              { n: "1", icon: "AA", title: "Your initials", sub: "Top-right corner" },
-              { n: "2", icon: "⚙️", title: "Settings", sub: "Daily reminder" },
-              { n: "3", icon: "✓", title: "Switch ON", sub: "Tap Allow" },
-            ]
+          : isAndroidBrowser()
+            ? [
+                { n: "1", icon: "⋯", title: "3-dot menu", sub: "Horizontal dots" },
+                { n: "2", icon: "📲", title: "Install & shortcut", sub: "Create shortcut" },
+                { n: "3", icon: "✓", title: "Tap Install", sub: "Or Turn on below" },
+              ]
+            : [
+                { n: "1", icon: "AA", title: "Your initials", sub: "Top-right corner" },
+                { n: "2", icon: "⚙️", title: "Settings", sub: "Daily reminder" },
+                { n: "3", icon: "✓", title: "Switch ON", sub: "Tap Allow" },
+              ]
         ).map((s) => (
           <div
             key={s.n}
@@ -326,8 +338,10 @@ export function ReminderDailyModal({ blocked = false, streak = 0 }) {
 
         <p className="db-small" style={{ margin: "8px 0 0", lineHeight: 1.5 }}>
           {isInstall
-            ? "Add Bambo to your Home Screen from Safari, then switch on Daily reminder in Settings."
-            : "Get one quick 7pm nudge on days you haven't practised yet. Turn it on in one tap below (or anytime from Initials → Settings)."}
+            ? "In Safari, tap Share → View more → Add to Home Screen, then open Bambo from your Home Screen and switch on Daily reminder."
+            : isAndroidBrowser()
+              ? "Turn on 7pm reminders in one tap below — or install Bambo via the ⋯ menu → Install & create shortcut → Install."
+              : "Get one quick 7pm nudge on days you haven't practised yet. Turn it on in one tap below (or anytime from Initials → Settings)."}
         </p>
 
         <ReminderHowToGraphic isInstall={isInstall} streak={streak} />
