@@ -20,19 +20,41 @@ const SUN = (
   </>
 );
 
-const LINKS = [
-  ["home", "Home", "/user-dashboard"],
-  ["subjects", "Subjects", "/user"],
-  ["anatomy", "Anatomy", "/anatomy"],
-  ["results", "Results", "/user-dashboard?tab=history"],
-  ["mistakes", "Review", "/mistakes"],
-  ["leaderboard", "Leaderboard", "/user-dashboard?tab=leaderboard"],
+// Home, then two short menus, so the header fits on one row on every phone.
+const GROUPS = [
+  {
+    key: "study",
+    label: "Study",
+    items: [
+      ["subjects", "Subjects", "/user", "Topic tests and quick reviews"],
+      ["mistakes", "Review", "/mistakes", "Questions due for spaced review"],
+      ["results", "Results", "/user-dashboard?tab=history", "Every test you've taken"],
+      ["leaderboard", "Leaderboard", "/user-dashboard?tab=leaderboard", "How you rank this month"],
+    ],
+  },
+  {
+    key: "clinical",
+    label: "Clinical",
+    items: [
+      ["clerking", "Clerk a patient", "/clerking", "AI patient, then present to the consultant"],
+      ["anatomy", "3D anatomy", "/anatomy", "Tap any bone, muscle, nerve or vessel"],
+    ],
+  },
 ];
+const ICON_PATHS = {
+  subjects: <path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2zM8 7h6M8 11h8" />,
+  mistakes: <path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />,
+  results: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  leaderboard: <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4" />,
+  clerking: <path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a5 5 0 0 0 10 0v-2M20 12a2 2 0 1 0 0-.01" />,
+  anatomy: <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" />,
+};
 
 export default function StudentHeader({ active }) {
   const navigate = useNavigate();
   const { isDarkMode, toggleDarkMode } = useDarkMode();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drop, setDrop] = useState(null); // which nav menu is open: { key, left }
   const [userInfo] = useState(readUserInfo);
   const [weekly, setWeekly] = useState(null); // null = not loaded yet
   const [installable, setInstallable] = useState(canPromptInstall);
@@ -74,8 +96,21 @@ export default function StudentHeader({ active }) {
 
   const go = (path) => {
     setMenuOpen(false);
+    setDrop(null);
     navigate(path);
   };
+  const openDrop = (key, el) => {
+    if (drop?.key === key) return setDrop(null);
+    setMenuOpen(false);
+    setDrop({ key, left: el.offsetLeft });
+  };
+  useEffect(() => {
+    if (!drop) return undefined;
+    const close = (e) => { if (e.key === "Escape") setDrop(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [drop]);
+  const openGroup = GROUPS.find((g) => g.key === drop?.key);
 
   const logout = () => {
     localStorage.removeItem("userToken");
@@ -98,17 +133,37 @@ export default function StudentHeader({ active }) {
           B
         </a>
         <nav className="db-nav" aria-label="Main">
-          {LINKS.map(([key, label, path]) => (
+          <button type="button" aria-current={active === "home" ? "page" : undefined} onClick={() => go("/user-dashboard")}>
+            Home
+          </button>
+          {GROUPS.map((g) => (
             <button
-              key={key}
+              key={g.key}
               type="button"
-              aria-current={active === key ? "page" : undefined}
-              onClick={() => go(path)}
+              className={`db-nav-drop${drop?.key === g.key ? " open" : ""}`}
+              aria-haspopup="menu"
+              aria-expanded={drop?.key === g.key}
+              aria-current={g.items.some(([key]) => key === active) ? "page" : undefined}
+              onClick={(e) => openDrop(g.key, e.currentTarget)}
             >
-              {label}
+              {g.label}
+              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
             </button>
           ))}
         </nav>
+        {openGroup && (
+          <>
+            <div className="db-menu-backdrop" onClick={() => setDrop(null)} />
+            <div className="db-drop" role="menu" aria-label={openGroup.label} style={{ "--drop-left": `${drop.left}px` }}>
+              {openGroup.items.map(([key, label, path, note]) => (
+                <button key={key} type="button" role="menuitem" aria-current={active === key ? "page" : undefined} onClick={() => go(path)}>
+                  <span className={`db-drop-icon ${key}`}><Icon d={ICON_PATHS[key]} /></span>
+                  <span><b>{label}</b><small>{note}</small></span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="db-tools">
           <button
             type="button"
@@ -123,7 +178,7 @@ export default function StudentHeader({ active }) {
             className="db-avatar"
             aria-label="Account menu"
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
+            onClick={() => { setDrop(null); setMenuOpen((v) => !v); }}
           >
             {initials}
           </button>

@@ -17,6 +17,8 @@ import AdminLoginPage from "./pages/AdminLoginPage";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import AdminQuestionReportsPage from "./pages/AdminQuestionReportsPage";
 import MistakesPage from "./pages/MistakesPage";
+import ClerkingPage from "./pages/ClerkingPage";
+import ClerkingSessionPage from "./pages/ClerkingSessionPage";
 import EmailPreferencesPage from "./pages/EmailPreferencesPage";
 import AdminDigestPage from "./pages/AdminDigestPage";
 import AdminRequestsPage from "./pages/AdminRequestdPage";
@@ -167,6 +169,22 @@ export function AppRoutes() {
           element={
             <ProtectedUserRoute>
               <MistakesPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/clerking"
+          element={
+            <ProtectedUserRoute>
+              <ClerkingPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/clerking/session/:id"
+          element={
+            <ProtectedUserRoute>
+              <ClerkingSessionPage />
             </ProtectedUserRoute>
           }
         />

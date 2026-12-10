@@ -532,6 +532,14 @@
       "destination": "/app-shell.html"
     },
     {
+      "source": "/clerking",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/clerking/session/:id",
+      "destination": "/app-shell.html"
+    },
+    {
       "source": "/email-preferences",
       "destination": "/app-shell.html"
     },
@@ -886,6 +894,24 @@
     },
     {
       "source": "/mistakes",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/clerking",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/clerking/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",

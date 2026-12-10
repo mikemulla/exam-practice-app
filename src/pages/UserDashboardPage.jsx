@@ -8,6 +8,7 @@ import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
 import { ReminderDailyModal } from "../components/DailyReminder";
 import InviteCard from "../components/InviteCard";
+import { consultantPhoto } from "../lib/consultants";
 import "../styles/student.css";
 import "../styles/dashboard.css";
 
@@ -179,6 +180,9 @@ export default function UserDashboardPage() {
   const [tourOpen, setTourOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [earlierLevels, setEarlierLevels] = useState([]);
+  const [invites, setInvites] = useState(null); // from the invite strip: AI tutor balance for the ribbon
+  const [clerking, setClerking] = useState(null);
+  const [insight, setInsight] = useState("tests"); // "tests" | "badges"
   const [badgePopup, setBadgePopup] = useState(() => {
     try {
       const stored = sessionStorage.getItem("newBadge");
@@ -221,6 +225,14 @@ export default function UserDashboardPage() {
     });
     return () => { cancelled = true; };
   }, []);
+
+  const level = Number(userInfo.level) || 0;
+  useEffect(() => {
+    if (level < 400) return undefined;
+    let live = true;
+    api.get("/api/clerking/summary", { _tokenType: "user" }).then((r) => { if (live) setClerking(r.data); }).catch(() => {});
+    return () => { live = false; };
+  }, [level]);
 
   // One-time intro tour (once per account; "App tour" in the menu replays it).
   const tourParam = searchParams.get("tour");
@@ -361,7 +373,25 @@ export default function UserDashboardPage() {
               {tab === "overview" ? `${greeting()}, ${firstName}` : tab === "history" ? "My results" : "Leaderboard"}
             </h1>
           </div>
-          {summary.streak > 0 && (
+          {tab === "overview" ? (
+            <>
+              <span className="db-streak-chip" title="Days in a row you've practised"><Icon d={ICONS.flame} size={15} />{summary.streak}d</span>
+              <div className="db-kpis" aria-label="Your numbers">
+                <div className="db-kpi streak" title="Practise today to keep your streak"><small>Streak</small><b><Icon d={ICONS.flame} size={15} />{summary.streak}d</b></div>
+                <div className="db-kpi" title={`Across ${summary.totalTests} test${summary.totalTests === 1 ? "" : "s"} · best ${summary.best}%`}>
+                  <small>Average</small>
+                  <b>{summary.avgScore}%{change ? <em className={change > 0 ? "up" : "down"}>{change > 0 ? "↑" : "↓"}{Math.abs(change)}</em> : null}</b>
+                </div>
+                <div className="db-kpi" title="80%+ on your last 2 attempts"><small>Mastered</small><b>{masteredCount}<span>/{topicStats.length}</span></b></div>
+                <button type="button" className="db-kpi" onClick={() => setTab("leaderboard")} title="Leaderboard this month">
+                  <small>Class rank</small><b className="blue">{rank?.me?.rank ? `#${rank.me.rank}` : "–"}</b>
+                </button>
+                <div className="db-kpi" title={invites?.tutor ? `${invites.tutor.leftToday} today${invites.tutor.bonus ? ` + ${invites.tutor.bonus} invite bonus` : ""}` : "AI tutor questions"}>
+                  <small>AI tutor</small><b className="green">{invites?.tutor ? `${invites.tutor.leftToday + invites.tutor.bonus} left` : "–"}</b>
+                </div>
+              </div>
+            </>
+          ) : summary.streak > 0 && (
             <div className="db-streak">
               <Icon d={ICONS.flame} size={18} />
               {summary.streak}-day streak · practise today to keep it
@@ -461,42 +491,61 @@ export default function UserDashboardPage() {
               </div>
             </section>
 
-            <InviteCard blocked={tourOpen || Boolean(badgePopup)} />
+            <section className="db-zone2" aria-label="Study">
+              <div className="db-card db-subjects-card">
+                <div className="db-card-head db-subjects-head">
+                  <h2 className="db-h2">Your subjects</h2>
+                  <div className="db-levels" aria-label="Levels">
+                    {level > 0 && <span className="db-level on">{level}L (current)</span>}
+                    {earlierLevels.map((l) => (
+                      <button key={l.level} type="button" className="db-level" onClick={() => navigate(`/user?level=${l.level}`)} title={`${l.subjects} subject${l.subjects === 1 ? "" : "s"} · doesn't count towards leaderboards`}>{l.level}L</button>
+                    ))}
+                  </div>
+                  <button type="button" className="db-link" onClick={() => navigate("/user")}>See all →</button>
+                </div>
+                {subjectCards.length === 0 ? (
+                  <p className="db-small">No subjects for your course and level yet. You can request one from the account menu.</p>
+                ) : (
+                  <div className="db-subject-grid">
+                    {subjectCards.slice(0, 4).map((s) => {
+                      const avg = s.stats ? pct(s.stats.correct, s.stats.total) : 0;
+                      return (
+                        <button key={s.id} type="button" className="db-subject" onClick={() => navigate(`/subject/${s.id}/topics`)}>
+                          <span className="db-subject-top"><strong>{s.name}</strong>{s.stats ? <b style={{ color: scoreTone(avg).color }}>{avg}%</b> : null}</span>
+                          <span className="db-small">{s.stats ? `${s.stats.attempts} test${s.stats.attempts === 1 ? "" : "s"}` : "Not started yet"}</span>
+                          <span className="db-track" style={{ display: "block", height: 6 }}>
+                            <span className="db-fill" style={{ display: "block", height: 6, width: `${s.stats ? Math.max(avg, 3) : 0}%`, background: "#185FA5" }} />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
-            <section className="db-grid-4" aria-label="Your numbers">
-              <div className="db-stat">
-                <p className="db-stat-label">Average score</p>
-                <p className="db-stat-value">{summary.avgScore}%</p>
-                <p className="db-stat-note">
-                  {change === null ? (
-                    `Best: ${summary.best}%`
-                  ) : change >= 0 ? (
-                    <span className="db-up">↑ {change} point{change === 1 ? "" : "s"} this week</span>
-                  ) : (
-                    <span className="db-down">↓ {Math.abs(change)} point{change === -1 ? "" : "s"} this week</span>
-                  )}
-                </p>
+              <div className="db-modes">
+                {level >= 400 && (
+                  <button type="button" className="db-clerk" onClick={() => navigate("/clerking")}>
+                    <span className="db-clerk-text">
+                      <small>Ward practice{clerking ? ` · ${clerking.casesLeftToday ? `${clerking.casesLeftToday} case${clerking.casesLeftToday === 1 ? "" : "s"} left today` : "new cases tomorrow"}` : ""}</small>
+                      <b>Clerk a virtual patient</b>
+                      <span>Present to Prof. “Thunder” or Aunty Ngozi{clerking?.best != null ? ` · your best ${clerking.best}%` : ""} →</span>
+                    </span>
+                    <span className="db-clerk-faces" aria-hidden="true">
+                      <img src={consultantPhoto("thunder").body} alt="" width="96" height="116" loading="lazy" decoding="async" />
+                      <img src={consultantPhoto("ngozi").body} alt="" width="96" height="116" loading="lazy" decoding="async" />
+                    </span>
+                  </button>
+                )}
+                <button type="button" className="db-anatomy" onClick={() => navigate("/anatomy")}>
+                  <span className="db-anatomy-icon" aria-hidden="true"><Icon d={<path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" />} /></span>
+                  <span><b>Explore 3D anatomy</b><small>Tap any bone, muscle, nerve or vessel</small></span>
+                  <span className="db-link">Open →</span>
+                </button>
               </div>
-              <div className="db-stat">
-                <p className="db-stat-label">Questions answered</p>
-                <p className="db-stat-value">{summary.totalQuestions.toLocaleString("en-GB")}</p>
-                <p className="db-stat-note">across {summary.totalTests} test{summary.totalTests === 1 ? "" : "s"}</p>
-              </div>
-              <div className="db-stat">
-                <p className="db-stat-label">Topics mastered</p>
-                <p className="db-stat-value">{masteredCount}<small> / {topicStats.length}</small></p>
-                <p className="db-stat-note">80%+ on your last 2 attempts</p>
-              </div>
-              <button type="button" className="db-stat clickable" onClick={() => setTab("leaderboard")}>
-                <p className="db-stat-label">Leaderboard · this month</p>
-                <p className="db-stat-value">{rank?.me?.rank ? `#${rank.me.rank}` : "–"}</p>
-                <p className="db-stat-note">
-                  {rank?.me?.rank ? `of ${rank.rankedCount} · ${rank.me.perfects} perfect${rank.me.perfects === 1 ? "" : "s"}` : "Score 100% on a topic to get ranked"}
-                </p>
-              </button>
             </section>
 
-            <section className="db-grid-2-wide">
+            <section className="db-grid-2-wide" aria-label="How you're doing">
               <div className="db-card">
                 <div className="db-card-head">
                   <h2 className="db-h2">Weakest topics</h2>
@@ -529,10 +578,26 @@ export default function UserDashboardPage() {
 
               <div className="db-card">
                 <div className="db-card-head">
-                  <h2 className="db-h2">Last {Math.min(results.length, 10) || 10} tests</h2>
-                  <button type="button" className="db-link" onClick={() => setTab("history")}>All results</button>
+                  <div className="db-insight-tabs" role="tablist">
+                    <button type="button" role="tab" aria-selected={insight === "tests"} onClick={() => setInsight("tests")}>Last {Math.min(results.length, 10) || 10} tests</button>
+                    <button type="button" role="tab" aria-selected={insight === "badges"} onClick={() => setInsight("badges")}>Badges ({badges.length})</button>
+                  </div>
+                  <button type="button" className="db-link" onClick={() => setTab("history")}>All results →</button>
                 </div>
-                {results.length === 0 ? (
+                {insight === "badges" ? (
+                  badges.length === 0 ? (
+                    <p className="db-small">No badges yet. Keep a streak going, master a topic or invite your classmates to earn them.</p>
+                  ) : (
+                    <div className="db-badges">
+                      {badges.map((b) => (
+                        <div className="db-badge" key={b._id || b.key}>
+                          <span aria-hidden="true">{b.icon}</span>
+                          <div><strong>{b.title}</strong><small>{b.description}</small></div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : results.length === 0 ? (
                   <p className="db-small">Your recent scores will appear here after your first test.</p>
                 ) : (
                   <>
@@ -565,71 +630,7 @@ export default function UserDashboardPage() {
               </div>
             </section>
 
-            <section aria-label="Your subjects" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div className="db-card-head">
-                <h2 className="db-h2">Your subjects</h2>
-                <button type="button" className="db-link" onClick={() => navigate("/user")}>See all</button>
-              </div>
-              {subjectCards.length === 0 ? (
-                <div className="db-card"><p className="db-small">No subjects for your course and level yet. You can request one from the account menu.</p></div>
-              ) : (
-                <div className="db-grid-3">
-                  {subjectCards.slice(0, 6).map((s) => {
-                    const avg = s.stats ? pct(s.stats.correct, s.stats.total) : 0;
-                    return (
-                      <button key={s.id} type="button" className="db-subject" onClick={() => navigate(`/subject/${s.id}/topics`)}>
-                        <strong>{s.name}</strong>
-                        <span className="db-small">
-                          {s.stats ? `${s.stats.attempts} test${s.stats.attempts === 1 ? "" : "s"} · average ${avg}%` : "Not started yet"}
-                        </span>
-                        <span className="db-track" style={{ display: "block", height: 6 }}>
-                          <span className="db-fill" style={{ display: "block", height: 6, width: `${s.stats ? Math.max(avg, 3) : 0}%`, background: "#185FA5" }} />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-
-            <section className="db-card" aria-label="Anatomy in 3D">
-              <div className="db-card-head">
-                <h2 className="db-h2">Anatomy in 3D</h2>
-                <button type="button" className="db-link" onClick={() => navigate("/anatomy")}>Open</button>
-              </div>
-              <p className="db-small" style={{ margin: 0 }}>Turn the upper limb round and tap any bone, muscle, nerve or vessel to name it. More regions are on the way.</p>
-            </section>
-
-            {earlierLevels.length > 0 && (
-              <section className="db-card" aria-label="Revise earlier years">
-                <div className="db-card-head">
-                  <h2 className="db-h2">Revise earlier years</h2>
-                </div>
-                <p className="db-small" style={{ marginTop: 0 }}>Go back over topics from past levels or take their tests. These don't count towards leaderboards.</p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                  {earlierLevels.map((l) => (
-                    <button key={l.level} type="button" className="db-subject" style={{ flex: "0 1 auto", padding: "12px 18px" }} onClick={() => navigate(`/user?level=${l.level}`)}>
-                      <strong>{l.level} Level</strong>
-                      <span className="db-small">{l.subjects} subject{l.subjects === 1 ? "" : "s"}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {badges.length > 0 && (
-              <section className="db-card" aria-label="Achievements">
-                <h2 className="db-h2">Achievements</h2>
-                <div className="db-badges">
-                  {badges.map((b) => (
-                    <div className="db-badge" key={b._id || b.key}>
-                      <span aria-hidden="true">{b.icon}</span>
-                      <div><strong>{b.title}</strong><small>{b.description}</small></div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
+            <InviteCard blocked={tourOpen || Boolean(badgePopup)} onData={setInvites} />
           </>
         )}
 
