@@ -91,41 +91,97 @@ function BedsideNotes({ s }) {
   );
 }
 
+// The conversation shape from an older server (one question, one reply), so the page still works.
+function legacyChat(r) {
+  const first = { role: "consultant", text: "", ask: r.viva, grade: null };
+  if (!r.vivaReply) return { turns: [first], done: false, left: 1 };
+  return { turns: [first, { role: "student", text: r.vivaReply.answer }, { role: "consultant", text: r.vivaReply.reply, ask: "", grade: r.vivaReply.grade }], done: true, left: 0 };
+}
+
+// The viva after marking: a short conversation with the consultant. The student answers (or asks
+// something), the consultant reacts and asks the next question. It doesn't change the score.
 function Viva({ s, setS }) {
   const r = s.result;
-  const [answer, setAnswer] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState("");
+  const [pending, setPending] = useState("");
   const [err, setErr] = useState("");
-  if (!r.viva) return null;
+  const [ending, setEnding] = useState(false);
+  const scroller = useRef(null);
+  const chat = r.vivaChat || (r.viva ? legacyChat(r) : null);
+  const count = chat ? chat.turns.length : 0;
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [count, pending]);
+  if (!chat) return null;
+  const nick = r.consultant?.nickname || "the consultant";
   const send = async (e) => {
     e.preventDefault();
-    if (answer.trim().length < 2) return;
-    setBusy(true); setErr("");
-    try { setS((await api.post(`/api/clerking/sessions/${s.id}/viva`, { answer: answer.trim() }, U)).data); }
-    catch (er) { setErr(errText(er, "The consultant couldn't reply. Please try again.")); }
-    finally { setBusy(false); }
+    const message = text.trim();
+    if (message.length < 2 || pending) return;
+    setPending(message); setText(""); setErr("");
+    try { setS((await api.post(`/api/clerking/sessions/${s.id}/viva`, { message, answer: message }, U)).data); }
+    catch (er) { setText(message); setErr(errText(er, "The consultant couldn't reply. Please try again.")); }
+    finally { setPending(""); }
   };
-  const nick = r.consultant?.nickname || "the consultant";
+  const end = async () => {
+    setEnding(true); setErr("");
+    try { setS((await api.post(`/api/clerking/sessions/${s.id}/viva/end`, {}, U)).data); }
+    catch (er) { setErr(errText(er, "Couldn't end the viva. Please try again.")); }
+    finally { setEnding(false); }
+  };
+  const graded = chat.turns.filter((t) => t.role === "consultant" && GRADE[t.grade]);
+  const tally = ["correct", "partly", "wrong"].map((g) => [g, graded.filter((t) => t.grade === g).length]).filter(([, n]) => n);
   return (
-    <section className="ck-viva-box" aria-label="Viva question">
-      <small>Live viva question</small>
-      <p className="ck-viva-q">“{r.viva}”</p>
-      {r.vivaReply ? (
-        <>
-          <p className="ck-viva-a"><span>Your answer</span>{r.vivaReply.answer}</p>
-          <div className="ck-viva-reply">
-            <ConsultantFace consultant={r.consultant} size={34} />
-            <div><span className={`ck-grade ${r.vivaReply.grade}`}>{GRADE[r.vivaReply.grade]}</span><p>{r.vivaReply.reply}</p></div>
+    <section className="ck-viva-box" aria-label={`Viva with ${nick}`}>
+      <div className="ck-viva-head">
+        <small>Viva with {nick}</small>
+        <span className={`ck-viva-left${chat.done ? " done" : ""}`}>
+          {chat.done ? "Viva over" : `${chat.left} ${chat.left === 1 ? "reply" : "replies"} left`}
+        </span>
+      </div>
+      <div className="ck-viva-chat" ref={scroller} aria-live="polite">
+        {chat.turns.map((t, i) => (t.role === "student" ? (
+          <div key={i} className="ck-vmsg student">{t.text}</div>
+        ) : (
+          <div key={i} className="ck-vmsg consultant">
+            <ConsultantFace consultant={r.consultant} size={30} />
+            <div className="ck-vbubble">
+              {GRADE[t.grade] && <span className={`ck-grade ${t.grade}`}>{GRADE[t.grade]}</span>}
+              {t.grade === "question" && <span className="ck-grade asked">Your question</span>}
+              {t.text && <p>{t.text}</p>}
+              {t.ask && <p className="ck-viva-q">{t.ask}</p>}
+            </div>
           </div>
-        </>
+        )))}
+        {pending && (
+          <>
+            <div className="ck-vmsg student pending">{pending}</div>
+            <div className="ck-vmsg consultant">
+              <ConsultantFace consultant={r.consultant} size={30} />
+              <div className="ck-vbubble"><span className="ck-dots" aria-label={`${nick} is replying`}><b /><b /><b /></span></div>
+            </div>
+          </>
+        )}
+      </div>
+      {chat.done ? (
+        <p className="ck-note">
+          {tally.length ? `You answered ${tally.map(([g, n]) => `${n} ${GRADE[g].toLowerCase()}`).join(", ")}. ` : ""}
+          The viva doesn't change your score.
+        </p>
       ) : (
-        <form onSubmit={send} className="ck-ask">
-          <input value={answer} onChange={(e) => setAnswer(e.target.value)} maxLength={400} placeholder={`Answer ${nick} in a sentence or two…`} aria-label="Your answer" />
-          <button type="submit" className="st-btn" disabled={busy || answer.trim().length < 2}>{busy ? "…" : "Reply"}</button>
-        </form>
+        <>
+          <form onSubmit={send} className="ck-ask">
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={400} disabled={Boolean(pending)} placeholder="Answer, or ask a question…" aria-label="Your reply to the consultant" />
+            <button type="submit" className="st-btn" disabled={Boolean(pending) || text.trim().length < 2}>{pending ? "…" : "Reply"}</button>
+          </form>
+          <p className="ck-note ck-viva-foot">
+            <span>It doesn't change your score.</span>
+            <button type="button" className="ck-viva-end" onClick={end} disabled={ending || Boolean(pending)}>{ending ? "Ending…" : "End viva"}</button>
+          </p>
+        </>
       )}
       {err && <p className="ck-note bad" role="alert">{err}</p>}
-      {!r.vivaReply && <p className="ck-note">One reply. It doesn't change your score.</p>}
     </section>
   );
 }
@@ -211,6 +267,8 @@ export default function ClerkingSessionPage() {
   const hydrated = useRef(false);
   const saveTimer = useRef(null);
   const endRef = useRef(null);
+  const chatRef = useRef(null);
+  const [typing, setTyping] = useState(false);
   const localKey = `bambo-ck-draft-${id}`;
 
   useEffect(() => {
@@ -248,6 +306,45 @@ export default function ClerkingSessionPage() {
     }, 1000);
     return () => clearTimeout(saveTimer.current);
   }, [pres, consultant, status, id, localKey]);
+
+  // While clerking, the page is an app screen sized to the visible area. On phones the keyboard
+  // shrinks that area (visualViewport), so the header stays on top and the question box sits
+  // right above the keyboard.
+  const shell = status === "clerking";
+  useEffect(() => {
+    if (!shell) return undefined;
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const apply = () => {
+      if (!vv) return;
+      root.style.setProperty("--ck-vh", `${Math.round(vv.height)}px`);
+      root.style.setProperty("--ck-vtop", `${Math.round(vv.offsetTop)}px`);
+    };
+    root.classList.add("ck-locked");
+    apply();
+    vv?.addEventListener("resize", apply);
+    vv?.addEventListener("scroll", apply);
+    return () => {
+      vv?.removeEventListener("resize", apply);
+      vv?.removeEventListener("scroll", apply);
+      root.classList.remove("ck-locked");
+      root.style.removeProperty("--ck-vh");
+      root.style.removeProperty("--ck-vtop");
+    };
+  }, [shell]);
+
+  // If they're reading the newest messages, keep them in view when the chat gets shorter or
+  // taller (keyboard opening or closing, the buttons tucking away or coming back).
+  useEffect(() => {
+    const chat = chatRef.current;
+    if (!shell || !chat || typeof ResizeObserver === "undefined") return undefined;
+    let pinned = true;
+    const onScroll = () => { pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; };
+    const ro = new ResizeObserver(() => { if (pinned) chat.scrollTop = chat.scrollHeight; });
+    chat.addEventListener("scroll", onScroll, { passive: true });
+    ro.observe(chat);
+    return () => { chat.removeEventListener("scroll", onScroll); ro.disconnect(); };
+  }, [shell]);
 
   const count = (s?.turns.length || 0) + (s?.events?.length || 0);
   useEffect(() => { if (!sheet) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [count, busy, sheet]);
@@ -330,7 +427,7 @@ export default function ClerkingSessionPage() {
     return [...list].sort((a, b) => order.lastIndexOf(b[key]) - order.lastIndexOf(a[key]));
   };
   return (
-    <div className="ck-page">
+    <div className={`ck-page ck-shell${typing ? " typing" : ""}`}>
       <div className="ck-head">
         {top}
         {!blind && (
@@ -339,7 +436,7 @@ export default function ClerkingSessionPage() {
           </div>
         )}
       </div>
-      <div className="ck-chat" aria-live="polite">
+      <div className="ck-chat" aria-live="polite" ref={chatRef}>
         <p className="ck-saved-note">Your progress saves as you go. Leave anytime and continue later.</p>
         <Timeline s={s} busy={busy && sheet !== "present"} />
         <div ref={endRef} />
@@ -347,8 +444,9 @@ export default function ClerkingSessionPage() {
       <div className="ck-bottom">
         {note && !sheet && <p className="ck-note bad" role="alert">{note}</p>}
         <form className="ck-ask" onSubmit={ask}>
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder={`Ask ${who(s)} a question…`} aria-label="Your question" />
-          <button type="submit" className="st-btn ck-send" disabled={busy || !text.trim()} aria-label="Send">
+          <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} maxLength={500} placeholder={`Ask ${who(s)} a question…`} aria-label="Your question" enterKeyHint="send" />
+          {/* Tapping Send keeps the keyboard open for the next question, like a chat app. */}
+          <button type="submit" className="st-btn ck-send" disabled={busy || !text.trim()} aria-label="Send" onMouseDown={(e) => e.preventDefault()}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
           </button>
         </form>

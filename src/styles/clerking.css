@@ -170,19 +170,34 @@ body.dark-mode .ck-notes-head > b { color: #bfdbfe; }
 .ck-ring span { width: 58px; height: 58px; border-radius: 50%; background: rgba(0, 0, 0, .35); display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; }
 .ck-verdict-say { margin-top: 12px; background: rgba(0, 0, 0, .22); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; line-height: 1.6; }
 .ck-verdict-say p { margin: 0 0 8px; } .ck-verdict-say p:last-child { margin: 0; }
-.ck-viva-box { border: 1.5px solid #fcd34d; background: #fffbeb; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; color: #451a03; }
-.ck-viva-box > small { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #b45309; }
+.ck-viva-box { border: 1.5px solid #fcd34d; background: #fffbeb; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; color: #451a03; }
+.ck-viva-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ck-viva-head > small { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #b45309; }
+.ck-viva-left { font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: #fef3c7; color: #92400e; }
+.ck-viva-left.done { background: #e2e8f0; color: #334155; }
+.ck-viva-chat { display: flex; flex-direction: column; gap: 10px; max-height: 440px; overflow-y: auto; padding: 2px 2px 4px; }
+.ck-vmsg { font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+.ck-vmsg.student { align-self: flex-end; max-width: 82%; background: #b45309; color: #fff; padding: 9px 13px; border-radius: 16px; border-bottom-right-radius: 4px; }
+.ck-vmsg.student.pending { opacity: .75; }
+.ck-vmsg.consultant { align-self: flex-start; display: flex; gap: 8px; align-items: flex-start; max-width: 92%; }
+.ck-vbubble { background: #fff; border: 1px solid #fde68a; border-radius: 14px; border-top-left-radius: 4px; padding: 9px 12px; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; color: #0f172a; }
+.ck-vbubble p { margin: 0; }
 .ck-viva-q { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.45; }
+.ck-vbubble .ck-viva-q { font-size: 14.5px; color: #78350f; }
 .ck-viva-box .ck-ask input { background: #fff; border-color: #fcd34d; color: #0f172a; }
 .ck-viva-box .st-btn { background: #d97706; }
 .ck-viva-box .ck-note { color: #92400e; font-size: 12.5px; }
-.ck-viva-a { margin: 0; font-size: 14px; } .ck-viva-a span { display: block; font-size: 11.5px; font-weight: 700; color: #92400e; }
-.ck-viva-reply { display: flex; gap: 10px; align-items: flex-start; background: #fff; border-radius: 12px; padding: 10px; }
-.ck-viva-reply p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: #0f172a; }
+.ck-viva-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ck-viva-end { border: 0; background: transparent; color: #92400e; font-size: 12.5px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
+.ck-viva-end:disabled { opacity: .5; cursor: default; }
 .ck-grade { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
 .ck-grade.correct { background: #dcfce7; color: #166534; } .ck-grade.partly { background: #fef3c7; color: #92400e; } .ck-grade.wrong { background: #fee2e2; color: #991b1b; }
+.ck-grade.asked { background: #e0f2fe; color: #075985; }
 body.dark-mode .ck-viva-box { background: rgba(245, 158, 11, .1); border-color: rgba(252, 211, 77, .4); color: #fef3c7; }
-body.dark-mode .ck-viva-q { color: #fef3c7; }
+body.dark-mode .ck-vbubble { background: rgba(15, 23, 42, .6); border-color: rgba(252, 211, 77, .25); color: #f1f5f9; }
+body.dark-mode .ck-vbubble .ck-viva-q { color: #fde68a; }
+body.dark-mode .ck-viva-left { background: rgba(252, 211, 77, .15); color: #fde68a; }
+body.dark-mode .ck-viva-box .ck-note, body.dark-mode .ck-viva-end { color: #fcd34d; }
 .ck-box { border: 1px solid var(--border-color); border-radius: 16px; padding: 14px 16px; background: var(--bg-secondary); color: var(--text-primary); font-size: 14px; line-height: 1.55; }
 .ck-box h3 { margin: 0 0 6px; font-size: 15px; }
 .ck-box h4 { margin: 12px 0 4px; font-size: 14px; }
@@ -215,3 +230,18 @@ body.dark-mode .ck-check li.full { background: rgba(22, 163, 74, .12); } body.da
 .ck-resume-go { flex: none; padding: 9px 14px; border-radius: 10px; background: #fff; color: #0e3d6e; font-weight: 800; font-size: 14px; }
 .ck-saved-note { align-self: center; margin: 0 0 4px; font-size: 12px; color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border-color); padding: 4px 10px; border-radius: 99px; }
 @media (max-width: 420px) { .ck-resume { flex-wrap: wrap; } .ck-resume-go { width: 100%; text-align: center; } }
+
+/* Phones: text boxes at 16px, so iPhones don't zoom in (and cut off the buttons) when typing. */
+.ck-page input, .ck-page textarea, .ck-sheet input, .ck-sheet textarea { font-size: 16px; }
+
+/* The clerking chat as an app screen: the header, chat and question box always fit the part of
+   the screen you can see, also when the phone keyboard is open. The page sets --ck-vh/--ck-vtop
+   from the visible area (visualViewport). Only the chat scrolls. */
+html.ck-locked, html.ck-locked body { overflow: hidden; overscroll-behavior: none; }
+.ck-page.ck-shell { position: fixed; left: 0; right: 0; top: var(--ck-vtop, 0px); height: var(--ck-vh, 100dvh); min-height: 0; overflow: hidden; }
+.ck-shell .ck-head { position: relative; flex: none; }
+.ck-shell .ck-chat { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.ck-shell .ck-bottom { position: relative; flex: none; }
+/* While typing, Examine / Tests / Present tuck away to give the chat more room. */
+.ck-shell.typing .ck-row { display: none; }
+.ck-shell.typing .ck-bottom { padding-bottom: 10px; }
