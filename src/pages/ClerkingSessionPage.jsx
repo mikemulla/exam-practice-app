@@ -186,10 +186,160 @@ function Viva({ s, setS }) {
   );
 }
 
+// After marking: the complete clerking of this patient, ticked where it came up in theirs.
+const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+function Row({ x, quote, soft, showPill }) {
+  const kind = x.got ? "got" : soft ? "soft" : "miss";
+  return (
+    <li>
+      <span className={`ck-ic ${kind}`} aria-label={x.got ? "Came up" : soft ? "Not requested" : "Missed"}>{x.got ? "✓" : soft ? "–" : "✕"}</span>
+      <div>
+        {x.label && <b>{x.label}{showPill && !x.got && !soft && <span className="ck-miss-pill">Missed</span>}</b>}
+        <p>{quote ? `“${x.text}”` : x.text}</p>
+      </div>
+    </li>
+  );
+}
+
+function Group({ id, title, items, missedOnly, quote, soft }) {
+  const shown = missedOnly ? items.filter((x) => !x.got) : items;
+  if (!shown.length) return null;
+  const got = items.filter((x) => x.got).length;
+  const missed = items.length - got;
+  const chip = missedOnly ? { cls: soft ? "soft" : "", text: soft ? `${missed} not requested` : `${missed} missed` }
+    : got === items.length ? { cls: "ok", text: `${got}/${items.length} ✓` } : { cls: soft ? "soft" : "", text: `${got}/${items.length}` };
+  return (
+    <section className="ck-card" id={id}>
+      <div className="ck-card-head"><h4>{title}</h4><span className={`ck-chip ${chip.cls}`}>{chip.text}</span></div>
+      <ul className="ck-rows">{shown.map((x, i) => <Row key={i} x={x} quote={quote} soft={soft} showPill={!missedOnly} />)}</ul>
+    </section>
+  );
+}
+
+function FullClerking({ k }) {
+  const [missedOnly, setMissedOnly] = useState(false);
+  // Biodata and the presenting complaint share one card, like the top of a clerking sheet.
+  const named = (sec, fallback) => sec.items.map((x) => ({ ...x, label: x.label || fallback }));
+  const bio = k.history.filter((sec) => sec.key === "biodata" || sec.key === "complaint");
+  const groups = [
+    ...(bio.length ? [{ key: "bio", title: "Biodata & complaint", items: bio.flatMap((sec) => named(sec, sec.key === "biodata" ? "Biodata" : "Presenting complaint")), quote: false }] : []),
+    ...k.history.filter((sec) => sec.key !== "biodata" && sec.key !== "complaint").map((sec) => ({ key: sec.key, title: sec.title, items: sec.items, quote: true })),
+  ];
+  const all = [...groups.flatMap((g) => g.items), ...k.examination, ...k.investigations];
+  const missedCount = all.filter((x) => !x.got).length;
+  const tiles = [
+    ["History", k.counts.history, `ck-g-${groups[0]?.key}`],
+    ["Exam", k.counts.examination, "ck-g-exam"],
+    ["Labs", k.counts.investigations, "ck-g-labs"],
+  ];
+  return (
+    <div className="ck-tabpane ck-review">
+      <div className="ck-tiles">
+        {tiles.map(([label, c, id]) => {
+          const pct = c.of ? Math.round((c.got / c.of) * 100) : 0;
+          return (
+            <button key={label} type="button" className={`ck-tile${pct < 50 ? " low" : ""}`} onClick={() => jump(id)}>
+              <small>{label}</small>
+              {missedOnly ? <b>{c.of - c.got}<span> missed</span></b> : <b>{c.got}<span> /{c.of}</span></b>}
+              <i><em style={{ width: `${pct}%` }} /></i>
+            </button>
+          );
+        })}
+      </div>
+      <div className="ck-review-bar">
+        <div className="ck-seg" role="group" aria-label="Show">
+          <button type="button" aria-pressed={!missedOnly} onClick={() => setMissedOnly(false)}>All ({all.length})</button>
+          <button type="button" className="miss" aria-pressed={missedOnly} onClick={() => setMissedOnly(true)}>Missed ({missedCount})</button>
+        </div>
+        <span className="ck-legend"><span><i className="got" />Asked</span><span><i className="miss" />Missed</span></span>
+      </div>
+      {groups.map((g) => <Group key={g.key} id={`ck-g-${g.key}`} title={g.title} items={g.items} missedOnly={missedOnly} quote={g.quote} />)}
+      <Group id="ck-g-exam" title={missedOnly ? "Examination you missed" : "Examination"} items={k.examination} missedOnly={missedOnly} />
+      <Group id="ck-g-labs" title={missedOnly ? "Tests you didn't request" : "Investigations"} items={k.investigations} missedOnly={missedOnly} soft />
+      {missedOnly && missedCount === 0 && <p className="ck-note">You covered everything in this case. Well done.</p>}
+    </div>
+  );
+}
+
+const PRESENTED = [["summary", "Summary", "Summary"], ["differentials", "Diagnosis & differentials", "Diagnosis"], ["investigations", "Investigations", "Labs"], ["management", "Management", "Mgmt"]];
+
+function Rubric({ items }) {
+  const lost = items.filter((i) => i.awarded < i.points);
+  const earned = items.filter((i) => i.awarded >= i.points);
+  const line = (i, cls) => <li key={i.id} className={cls}><span className="ck-ic">{cls === "earned" ? "✓" : cls === "part" ? "◐" : "✕"}</span><span>{i.item}</span><b>{i.awarded}/{i.points}</b></li>;
+  return (
+    <>
+      {lost.length > 0 && (
+        <>
+          <small className="ck-sublabel lost">Where you lost marks</small>
+          <ul className="ck-rub">{lost.map((i) => line(i, i.awarded > 0 ? "part" : "lost"))}</ul>
+        </>
+      )}
+      {earned.length > 0 && (
+        <>
+          {lost.length > 0 && <small className="ck-sublabel earned">Earned</small>}
+          <ul className="ck-rub">{earned.map((i) => line(i, "earned"))}</ul>
+        </>
+      )}
+    </>
+  );
+}
+
+// After marking: each part of their presentation, where they lost marks first, and the examiner's answer.
+function PresentationReview({ r }) {
+  const parts = PRESENTED.map(([key, title, short]) => ({ key, title, short, sec: r.sections.find((x) => x.key === key) || { score: 0, outOf: 0 }, items: r.items.filter((i) => i.section === key) }));
+  return (
+    <div className="ck-tabpane ck-review">
+      <div className="ck-tiles four">
+        {parts.map((p) => (
+          <button key={p.key} type="button" className={`ck-tile${p.sec.score < p.sec.outOf ? " lost" : ""}`} onClick={() => jump(`ck-p-${p.key}`)}>
+            <small>{p.short}</small><b>{p.sec.score}<span>/{p.sec.outOf}</span></b>
+          </button>
+        ))}
+      </div>
+      {parts.map((p) => {
+        const missed = p.sec.outOf - p.sec.score;
+        const yours = (r.presentation?.[p.key] || "").trim();
+        return (
+          <section key={p.key} id={`ck-p-${p.key}`} className={`ck-card${missed > 0 ? " lost" : ""}`}>
+            <div className="ck-card-head">
+              <h4>{p.title}</h4>
+              <span className={`ck-chip ${missed > 0 ? "warn" : "ok"}`}>{p.sec.score}/{p.sec.outOf}{missed > 0 ? ` · ${missed} ${missed === 1 ? "mark" : "marks"} missed` : " ✓"}</span>
+            </div>
+            <div className="ck-card-body">
+              <div className="ck-yours"><small>What you presented</small><p>{yours || "You left this blank."}</p></div>
+              {p.key === "differentials" && (
+                <div className="ck-model">
+                  <small>Examiner model answer</small>
+                  <p><b>{r.answer.diagnosis}</b></p>
+                  <div className="ck-tags">{r.answer.differentials.map((d) => <span key={d}>{d}</span>)}</div>
+                </div>
+              )}
+              <Rubric items={p.items} />
+              {p.key === "management" && (
+                <div className="ck-model">
+                  <small>Examiner model plan</small>
+                  <ul>{r.answer.management.map((d) => <li key={d}>{d}</li>)}</ul>
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })}
+      <div className="ck-model ck-takehome"><small>Examiner take-home</small><p>{r.teaching}</p></div>
+      <section className="ck-card">
+        <div className="ck-card-head"><h4>Viva questions to prepare</h4></div>
+        <ol className="ck-card-body ck-viva-list">{r.vivaQuestions.map((q) => <li key={q}>{q}</li>)}</ol>
+      </section>
+    </div>
+  );
+}
+
 function Result({ s, setS }) {
   const navigate = useNavigate();
   const r = s.result;
-  const [tab, setTab] = useState("dx");
+  const [tab, setTab] = useState(r.clerking ? "clerk" : "pres");
   const strict = Boolean(r.consultant?.strict);
   const share = `I scored ${r.score}% presenting a ${s.case.postingName} long case to ${r.consultant ? `“${r.consultant.nickname}”` : "the consultant"} on Bambo 🩺 Think you can do better? https://bamboapp.me/clerking`;
   const ring = r.score >= 50 ? "#4ade80" : "#fca5a5";
@@ -219,19 +369,12 @@ function Result({ s, setS }) {
 
       <section className="ck-box ck-tabbed">
         <div className="ck-tabs3" role="tablist">
-          {[["dx", "Diagnosis"], ["check", `Checklist (${r.items.length})`], ["chat", "Your chat"]].map(([k, label]) => (
+          {[r.clerking && ["clerk", "Full case"], ["pres", "Present"], ["check", "Rubric"], ["chat", "Chat"]].filter(Boolean).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>
           ))}
         </div>
-        {tab === "dx" && (
-          <div className="ck-tabpane">
-            <div className="ck-dx"><b>Diagnosis</b><p>{r.answer.diagnosis}</p></div>
-            <h4>Differentials</h4><ul>{r.answer.differentials.map((d) => <li key={d}>{d}</li>)}</ul>
-            <h4>Management</h4><ul>{r.answer.management.map((d) => <li key={d}>{d}</li>)}</ul>
-            <h4>Viva questions to prepare</h4><ol>{r.vivaQuestions.map((q) => <li key={q}>{q}</li>)}</ol>
-            <p className="ck-teach"><b>Take-home:</b> {r.teaching}</p>
-          </div>
-        )}
+        {tab === "clerk" && r.clerking && <FullClerking k={r.clerking} />}
+        {tab === "pres" && <PresentationReview r={r} />}
         {tab === "check" && (
           <ul className="ck-check ck-tabpane">
             {r.items.map((i) => <li key={i.id} className={i.awarded === i.points ? "full" : i.awarded > 0 ? "part" : "none"}><span>{i.item}</span><b>{i.awarded}/{i.points}</b></li>)}
