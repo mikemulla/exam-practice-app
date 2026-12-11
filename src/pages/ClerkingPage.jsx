@@ -16,6 +16,16 @@ const MODES = [
 const MARKS = "History 25 · Examination 20 · Summary 10 · Differentials 15 · Investigations 15 · Management 15";
 const speakerLine = (c) => (c.speaker === "patient" ? "You'll clerk the patient directly" : `History from the patient's ${c.speaker}`);
 const SHORT = { paediatrics: "Paeds", obgyn: "O&G" };
+function ago(when) {
+  if (!when) return "";
+  const m = Math.round((Date.now() - new Date(when).getTime()) / 60000);
+  if (m < 2) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}
 
 // The clerking hub: pick a posting, then a case. Tapping a case opens its brief.
 export default function ClerkingPage() {
@@ -28,6 +38,7 @@ export default function ClerkingPage() {
   const [mode, setMode] = useState("guided");
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
+  const [restarting, setRestarting] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -42,11 +53,14 @@ export default function ClerkingPage() {
   const fallback = all.find((p) => p.main && p.cases.length) || all.find((p) => p.cases.length) || all[0] || null;
   const current = all.find((p) => p.posting === posting) || fallback;
 
+  const openBrief = (c) => { setBrief(c); setStartError(""); setRestarting(false); };
   const start = async () => {
     if (!brief) return;
+    // A case they've started is saved: go straight back to it.
+    if (brief.inProgress && !restarting) { navigate(`/clerking/session/${brief.inProgress}`); return; }
     setStarting(true); setStartError("");
     try {
-      const r = await api.post("/api/clerking/sessions", { caseId: brief.id, language: lang, mode }, { _tokenType: "user" });
+      const r = await api.post("/api/clerking/sessions", { caseId: brief.id, language: lang, mode, restart: restarting }, { _tokenType: "user" });
       navigate(`/clerking/session/${r.data.id}`);
     } catch (e) {
       setStartError(e?.data?.message || "Couldn't start the case. Please try again.");
@@ -68,6 +82,20 @@ export default function ClerkingPage() {
         </div>
         {error && <div className="rs-banner" role="alert">{error}</div>}
         {!data && !error && <BamboLoader />}
+        {data?.resume && (
+          <button type="button" className="ck-resume" onClick={() => navigate(`/clerking/session/${data.resume.id}`)}>
+            <span className="ck-av" aria-hidden="true">{data.resume.avatar}</span>
+            <span className="ck-resume-text">
+              <small>Continue where you stopped · saved</small>
+              <b>{data.resume.firstName}, {data.resume.age} · {data.resume.postingName}</b>
+              <span>
+                {data.resume.asked} question{data.resume.asked === 1 ? "" : "s"} · {data.resume.examined} examined · {data.resume.tests} test{data.resume.tests === 1 ? "" : "s"}
+                {data.resume.drafting ? " · presentation started" : ""}{data.resume.lastActiveAt ? ` · ${ago(data.resume.lastActiveAt)}` : ""}
+              </span>
+            </span>
+            <span className="ck-resume-go">Continue</span>
+          </button>
+        )}
         {data && all.length === 0 && <div className="ck-empty">Clerking practice opens in 400L, when your clinical postings start.</div>}
         {data && current && (
           <>
@@ -85,7 +113,7 @@ export default function ClerkingPage() {
             ) : (
               <div className="ck-list">
                 {current.cases.map((c) => (
-                  <button key={c.id} type="button" className={`ck-case${c.inProgress ? " going" : ""}`} onClick={() => { setBrief(c); setStartError(""); }}>
+                  <button key={c.id} type="button" className={`ck-case${c.inProgress ? " going" : ""}`} onClick={() => openBrief(c)}>
                     <span className="ck-av" aria-hidden="true">{c.avatar}</span>
                     <span className="ck-case-body">
                       <b>{c.title}</b>
@@ -138,9 +166,11 @@ export default function ClerkingPage() {
               </div>
               <p className="ck-quote">“{lang === "english" ? brief.opening.english : brief.opening.pidgin}”</p>
             </div>
-            {brief.inProgress ? (
-              <p className="ck-note">You started this patient earlier. You'll carry on where you stopped, in the same mode and language.</p>
+            {brief.inProgress && !restarting ? (
+              <p className="ck-note">You've started this patient. Everything is saved: your questions, examination, tests and presentation notes. You'll carry on exactly where you stopped.</p>
             ) : (
+              <>
+              {restarting && <p className="ck-note bad">Starting over closes your current attempt and uses 1 of today's new cases ({data?.casesLeftToday ?? 0} left).</p>}
               <>
                 <div>
                   <h3 className="ck-label">How {brief.speaker === "patient" ? "the patient" : `the ${brief.speaker}`} speaks</h3>
@@ -161,10 +191,18 @@ export default function ClerkingPage() {
                   </div>
                 </div>
               </>
+              </>
             )}
             <p className="ck-marks"><b>Marked like a finals long case, out of 100:</b> {MARKS}</p>
             {startError && <div className="rs-banner" role="alert">{startError}</div>}
-            <button type="button" className="st-btn st-btn-lg" disabled={starting} onClick={start}>{brief.inProgress ? "Carry on with this patient" : "Start clerking"}</button>
+            <button type="button" className="st-btn st-btn-lg" disabled={starting} onClick={start}>
+              {brief.inProgress && !restarting ? "Carry on with this patient" : restarting ? "Yes, start over" : "Start clerking"}
+            </button>
+            {brief.inProgress && (
+              <button type="button" className="st-btn st-btn-text" onClick={() => { setRestarting((v) => !v); setStartError(""); }}>
+                {restarting ? "No, keep my saved attempt" : "Start over instead"}
+              </button>
+            )}
             <button type="button" className="st-btn st-btn-text" onClick={() => setBrief(null)}>Choose another case</button>
           </div>
         </div>

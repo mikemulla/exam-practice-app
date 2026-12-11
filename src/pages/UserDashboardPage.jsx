@@ -525,12 +525,20 @@ export default function UserDashboardPage() {
 
               <div className="db-modes">
                 {level >= 400 && (
-                  <button type="button" className="db-clerk" onClick={() => navigate("/clerking")}>
-                    <span className="db-clerk-text">
-                      <small>Ward practice{clerking ? ` · ${clerking.casesLeftToday ? `${clerking.casesLeftToday} case${clerking.casesLeftToday === 1 ? "" : "s"} left today` : "new cases tomorrow"}` : ""}</small>
-                      <b>Clerk a virtual patient</b>
-                      <span>Present to Prof. “Thunder” or Aunty Ngozi{clerking?.best != null ? ` · your best ${clerking.best}%` : ""} →</span>
-                    </span>
+                  <button type="button" className="db-clerk" onClick={() => navigate(clerking?.resume ? `/clerking/session/${clerking.resume.id}` : "/clerking")}>
+                    {clerking?.resume ? (
+                      <span className="db-clerk-text">
+                        <small>In progress · saved</small>
+                        <b>Continue {clerking.resume.firstName}, {clerking.resume.age}</b>
+                        <span>{clerking.resume.asked} question{clerking.resume.asked === 1 ? "" : "s"} asked · pick up where you stopped →</span>
+                      </span>
+                    ) : (
+                      <span className="db-clerk-text">
+                        <small>Ward practice{clerking ? ` · ${clerking.casesLeftToday ? `${clerking.casesLeftToday} case${clerking.casesLeftToday === 1 ? "" : "s"} left today` : "new cases tomorrow"}` : ""}</small>
+                        <b>Clerk a virtual patient</b>
+                        <span>Present to Prof. “Thunder” or Aunty Ngozi{clerking?.best != null ? ` · your best ${clerking.best}%` : ""} →</span>
+                      </span>
+                    )}
                     <span className="db-clerk-faces" aria-hidden="true">
                       <img src={consultantPhoto("thunder").body} alt="" width="96" height="116" loading="lazy" decoding="async" />
                       <img src={consultantPhoto("ngozi").body} alt="" width="96" height="116" loading="lazy" decoding="async" />

@@ -59,10 +59,13 @@ function Timeline({ s, busy }) {
   );
 }
 
-function Timer({ since }) {
+// Time actually spent clerking (breaks while they were away aren't counted), ticking while the page is open.
+// It's re-mounted (key) whenever the server sends a new active time.
+function Timer({ activeMs }) {
+  const [anchor] = useState(() => ({ base: activeMs || 0, at: Date.now() }));
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  return <span className="ck-timer" aria-label="Time spent">{mmss(now - new Date(since).getTime())}</span>;
+  return <span className="ck-timer" aria-label="Time spent clerking">{mmss(anchor.base + Math.max(0, now - anchor.at))}</span>;
 }
 
 // Bedside notes inside the Present sheet: what the student found, without closing their draft.
@@ -204,15 +207,47 @@ export default function ClerkingSessionPage() {
   const [chips, setChips] = useState({}); // chip -> "got" | "na"
   const [consultant, setConsultant] = useState("");
   const [pres, setPres] = useState({ summary: "", differentials: "", investigations: "", management: "" });
+  const [saveState, setSaveState] = useState(""); // "" | "saving" | "saved" | "local"
+  const hydrated = useRef(false);
+  const saveTimer = useRef(null);
   const endRef = useRef(null);
+  const localKey = `bambo-ck-draft-${id}`;
 
   useEffect(() => {
     let live = true;
     api.get(`/api/clerking/sessions/${id}`, U)
-      .then((r) => { if (live) setS(r.data); })
+      .then((r) => {
+        if (!live) return;
+        setS(r.data);
+        // Bring back the presentation notes: from the server, or this phone if the last save didn't reach it.
+        let local = null;
+        try { local = JSON.parse(localStorage.getItem(localKey) || "null"); } catch { local = null; }
+        const saved = r.data.draft;
+        const pick = local && (!saved || new Date(local.at) > new Date(r.data.draftAt || 0)) ? local : saved;
+        if (pick) {
+          setPres({ summary: pick.summary || "", differentials: pick.differentials || "", investigations: pick.investigations || "", management: pick.management || "" });
+          if (pick.consultant) setConsultant(pick.consultant);
+        }
+        hydrated.current = true;
+      })
       .catch((e) => { if (live) setError(errText(e, "Couldn't open this patient.")); });
     return () => { live = false; };
-  }, [id]);
+  }, [id, localKey]);
+
+  // Save the presentation notes as they type (after a short pause), so they can leave and finish later.
+  const status = s?.status;
+  useEffect(() => {
+    if (!hydrated.current || status !== "clerking") return undefined;
+    const body = { ...pres, consultant: consultant || null };
+    try { localStorage.setItem(localKey, JSON.stringify({ ...body, at: new Date().toISOString() })); } catch { /* private mode */ }
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      api.put(`/api/clerking/sessions/${id}/draft`, body, U)
+        .then(() => setSaveState("saved"))
+        .catch(() => setSaveState("local"));
+    }, 1000);
+    return () => clearTimeout(saveTimer.current);
+  }, [pres, consultant, status, id, localKey]);
 
   const count = (s?.turns.length || 0) + (s?.events?.length || 0);
   useEffect(() => { if (!sheet) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [count, busy, sheet]);
@@ -251,6 +286,7 @@ export default function ClerkingSessionPage() {
     setBusy(true); setNote("");
     try {
       setS((await api.post(`/api/clerking/sessions/${id}/present`, { consultant, ...pres }, U)).data);
+      try { localStorage.removeItem(localKey); } catch { /* ignore */ }
       setSheet(null);
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -271,10 +307,20 @@ export default function ClerkingSessionPage() {
         <b>{s.case.patient.firstName}, {s.case.patient.age}y{s.status === "marked" ? " · Marked" : ""}</b>
         <small>{s.case.postingName} · {s.status === "marked" ? "long case result" : `talking to ${who(s)}`}{blind && s.status !== "marked" ? " · Blind finals" : ""}</small>
       </div>
-      {s.status === "clerking" && <Timer since={s.startedAt} />}
+      {s.status === "clerking" && <Timer key={s.activeMs} activeMs={s.activeMs} />}
     </header>
   );
   if (s.status === "marked" && s.result) return <div className="ck-page">{top}<Result s={s} setS={setS} /></div>;
+  if (s.status === "abandoned") {
+    return (
+      <div className="ck-page">{top}
+        <div className="ck-pad">
+          <div className="ck-box"><h3>You started this patient again</h3><p className="ck-note">This attempt was closed when you chose “Start over”. Your new attempt is in the case list.</p></div>
+          <button type="button" className="st-btn st-btn-lg" onClick={() => navigate("/clerking")}>Open the case list</button>
+        </div>
+      </div>
+    );
+  }
 
   const consultants = s.consultants || [];
   const chosen = consultants.find((c) => c.id === consultant);
@@ -294,6 +340,7 @@ export default function ClerkingSessionPage() {
         )}
       </div>
       <div className="ck-chat" aria-live="polite">
+        <p className="ck-saved-note">Your progress saves as you go. Leave anytime and continue later.</p>
         <Timeline s={s} busy={busy && sheet !== "present"} />
         <div ref={endRef} />
       </div>
@@ -353,10 +400,10 @@ export default function ClerkingSessionPage() {
             )}
             {sheet === "present" && (
               <>
-                <div className="ck-sheet-head"><h2>Present to the consultant</h2><small>Same marks either way</small></div>
+                <div className="ck-sheet-head"><h2>Present to the consultant</h2><small>{saveState === "saving" ? "Saving…" : saveState === "saved" ? "Notes saved" : saveState === "local" ? "Saved on this phone" : "Same marks either way"}</small></div>
                 <div className="ck-cons-pick">
                   {consultants.map((x) => (
-                    <button key={x.id} type="button" aria-pressed={consultant === x.id} className={x.strict ? "strict" : "gentle"} onClick={() => setConsultant(x.id)}>
+                    <button key={x.id} type="button" aria-pressed={consultant === x.id} className={x.strict ? "strict" : "gentle"} onClick={() => { setSaveState("saving"); setConsultant(x.id); }}>
                       <ConsultantFace consultant={x} size={44} />
                       <span><b>{x.nickname}</b><small>{x.strict ? "Strict ward round" : "Gentle mentor"}</small></span>
                     </button>
@@ -366,7 +413,7 @@ export default function ClerkingSessionPage() {
                 {FIELDS.map(([k, label, marks, ph, rows]) => (
                   <label key={k} className="ck-field">
                     <span>{label}<small>{marks} marks</small></span>
-                    <textarea rows={rows} value={pres[k]} placeholder={ph} onChange={(e) => setPres((p) => ({ ...p, [k]: e.target.value }))} />
+                    <textarea rows={rows} value={pres[k]} placeholder={ph} onChange={(e) => { setSaveState("saving"); setPres((p) => ({ ...p, [k]: e.target.value })); }} />
                   </label>
                 ))}
                 {note && <p className="ck-note bad" role="alert">{note}</p>}
