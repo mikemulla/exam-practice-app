@@ -56,7 +56,6 @@ export function UsmleHubPage() {
         <Tile icon={ICONS.cards} title="Flashcards" note="Spaced review of cards from your questions" badge={data.cardsDue ? `${data.cardsDue} due` : null} badgeTone="blue" onClick={() => navigate("/usmle/flashcards")} />
         <Tile icon={ICONS.clock} title="Self-assessment" note={`${a.blocks}×${a.perBlock} timed exam with a score report`} badge={a.open ? `Block ${a.open.blocksDone + 1} next` : a.last ? `Last ${a.last.pct}%` : a.available ? `Form ${a.taken + 1}` : null} badgeTone="green" onClick={() => navigate("/usmle/assessment")} />
       </div>
-      <p className="us-foot">Every question is written for Bambo and checked by a separate AI reviewer, which solves it blind and audits the explanation, before it goes live.</p>
     </Shell>
   );
 }
