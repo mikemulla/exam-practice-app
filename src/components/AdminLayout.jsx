@@ -18,6 +18,7 @@ const I = {
   trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
   gift: "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7M7.5 8a2.5 2.5 0 010-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 010 5",
+  usmle: "M9 3h6M10 3v6L4 19a1 1 0 00.9 1.5h14.2A1 1 0 0020 19l-6-10V3M7.5 14h9",
 };
 const Icon = ({ d }) => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -37,6 +38,7 @@ const NAV = [
   { to: "/admin-pictures", label: "Pictures", icon: I.image },
   { to: "/admin-quick-reviews", label: "Quick reviews", icon: I.list },
   { to: "/admin-reports", label: "Reported questions", icon: I.flag, badge: "reports" },
+  { to: "/admin-usmle", label: "USMLE preparation", icon: I.usmle, badge: "usmle" },
   { head: "Messages" },
   { to: "/admin-notifications", label: "Notify students", icon: I.bell },
   { to: "/admin-digest", label: "Weekly email", icon: I.mail },
@@ -54,10 +56,12 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
     Promise.allSettled([
       api.get("/api/reports/admin?status=open", ADMIN),
       api.get("/api/requests?status=pending&limit=1", ADMIN),
-    ]).then(([rep, req]) => {
+      api.get("/api/usmle/admin/reports?status=open", ADMIN),
+    ]).then(([rep, req, us]) => {
       const value = {
         reports: rep.status === "fulfilled" ? Number(rep.value.data?.openCount || 0) : 0,
         requests: req.status === "fulfilled" ? Number(req.value.data?.total || 0) : 0,
+        usmle: us.status === "fulfilled" ? Number(us.value.data?.counts?.open || 0) : 0,
       };
       badgeCache.at = Date.now();
       badgeCache.value = value;

@@ -57,6 +57,7 @@ const AnatomyLibraryPage = lazy(() => import("./anatomy/AnatomyLibraryPage"));
 const RegionViewer = lazy(() => import("./anatomy/RegionViewer"));
 const AnatomyViewer = lazy(() => import("./anatomy/AnatomyViewer")); // fetal development viewer
 const UsmleApp = lazy(() => import("./pages/usmle/UsmleApp")); // Clinical ▾ → USMLE preparation
+const AdminUsmlePage = lazy(() => import("./pages/AdminUsmlePage")); // Admin → USMLE preparation
 
 export function AppRoutes() {
   return (
@@ -300,6 +301,16 @@ export function AppRoutes() {
           element={
             <ProtectedAdminRoute>
               <AdminDigestPage />
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin-usmle"
+          element={
+            <ProtectedAdminRoute>
+              <Suspense fallback={<BamboLoader message="Opening USMLE admin" />}>
+                <AdminUsmlePage />
+              </Suspense>
             </ProtectedAdminRoute>
           }
         />

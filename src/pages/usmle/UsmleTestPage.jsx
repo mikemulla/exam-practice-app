@@ -36,6 +36,7 @@ export default function UsmleTestPage() {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
+  const [reporting, setReporting] = useState(false);
   const [, setTick] = useState(0);
   const startRef = useRef(Date.now()); // when the current question was opened (or last saved)
   const syncRef = useRef({ remaining: null, at: Date.now() });
@@ -298,7 +299,7 @@ export default function UsmleTestPage() {
             item={item} labIndex={labIndex} test={test} last={last}
             onNext={() => (last ? (active ? setConfirmEnd(true) : setParams({})) : go(idx + 1))}
             onPrev={idx > 0 ? () => go(idx - 1) : null}
-            onCard={toggleCard} onNotes={() => setPanel("notes")}
+            onCard={toggleCard} onNotes={() => setPanel("notes")} onReport={() => setReporting(true)}
           />
         )}
       </div>
@@ -311,6 +312,17 @@ export default function UsmleTestPage() {
       )}
       {panel === "calc" && <Calculator onClose={() => setPanel(null)} />}
       {panel === "notes" && <Notes key={idx} value={item.note || ""} onClose={(v) => { saveNote(v); setPanel(null); }} />}
+      {reporting && item.reveal && (
+        <ReportDialog
+          qid={item.qid}
+          onClose={() => setReporting(false)}
+          onSent={() => {
+            setReporting(false);
+            setTest((t) => { const items = t.items.slice(); items[idx] = { ...items[idx], reveal: { ...items[idx].reveal, reported: true } }; return { ...t, items }; });
+            flash("Thanks. We'll check this question.");
+          }}
+        />
+      )}
       {grid && (
         <div className="us-modal" role="dialog" aria-label="Go to question" onClick={() => setGrid(false)}>
           <div className="us-modal-card" onClick={(e) => e.stopPropagation()}>
@@ -383,7 +395,7 @@ function Options({ item, sel, timed, active, onChoose, onStrike }) {
   );
 }
 
-function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNotes }) {
+function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNotes, onReport }) {
   const r = item.reveal;
   const L = LETTERS[r.correctIndex];
   const mineWrong = !r.correct && !r.omitted;
@@ -429,6 +441,9 @@ function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNot
           <li key={k}><b>{LETTERS[k]}. {o}{peer.pct ? ` (${peer.pct[k] || 0}%)` : ""}:</b> {r.explanation.wrong[k]}</li>
         ))}
       </ul>
+      <p className="us-report-line">
+        {r.reported ? "You reported a problem with this question. Thanks, we'll check it." : <button type="button" className="us-link" onClick={onReport}>Something wrong with this question? Report a problem</button>}
+      </p>
       <div className="us-objective">
         <div className="us-objective-head"><span>Educational objective</span><small>{STEP_NAME[test.step] || "Step 1"} · {item.subjectName} · {item.topicName}</small></div>
         <p>{r.educationalObjective}</p>
@@ -441,6 +456,47 @@ function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNot
         </div>
       </div>
     </aside>
+  );
+}
+
+const REPORT_REASONS = [
+  ["wrong_answer", "The answer key is wrong"],
+  ["unclear", "The question is unclear or has two right answers"],
+  ["explanation", "The explanation has a mistake"],
+  ["labs", "A lab value or unit is wrong"],
+  ["typo", "Typo or formatting"],
+  ["other", "Something else"],
+];
+function ReportDialog({ qid, onClose, onSent }) {
+  const [reason, setReason] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const send = async () => {
+    setBusy(true); setErr("");
+    try { await uapi.post("/reports", { qid, reason, message }); onSent(); }
+    catch (e) { setErr(errText(e, "Couldn't send the report. Try again.")); setBusy(false); }
+  };
+  return (
+    <div className="us-modal" role="dialog" aria-modal="true" aria-label="Report a problem with this question" onClick={onClose}>
+      <div className="us-modal-card" onClick={(e) => e.stopPropagation()}>
+        <div className="us-modal-head"><b>Report a problem</b><button type="button" className="us-icon-btn" aria-label="Close" onClick={onClose}><Svg d={ICONS.x} /></button></div>
+        <fieldset className="us-reasons">
+          <legend className="us-muted">What's wrong with this question?</legend>
+          {REPORT_REASONS.map(([k, l]) => (
+            <label key={k} className={reason === k ? "on" : ""}><input type="radio" name="reason" value={k} checked={reason === k} onChange={() => setReason(k)} />{l}</label>
+          ))}
+        </fieldset>
+        <label className="us-field">Details {reason === "other" ? "" : <small className="us-muted">(optional)</small>}
+          <textarea rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="For example: I think C is right because…" />
+        </label>
+        {err && <p className="us-err" role="alert">{err}</p>}
+        <div className="us-modal-actions">
+          <button type="button" className="us-btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="us-btn primary" disabled={!reason || (reason === "other" && !message.trim()) || busy} onClick={send}>{busy ? "Sending…" : "Send report"}</button>
+        </div>
+      </div>
+    </div>
   );
 }
 
