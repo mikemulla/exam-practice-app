@@ -39,6 +39,7 @@ export default function UsmleTestPage() {
   const [reporting, setReporting] = useState(false);
   const [, setTick] = useState(0);
   const startRef = useRef(Date.now()); // when the current question was opened (or last saved)
+  const firstPickRef = useRef({}); // tutor: first option clicked on each question, for the answer-change audit
   const syncRef = useRef({ remaining: null, at: Date.now() });
   const view = test?.status === "finished" && params.get("review") !== "1" ? "summary" : "question";
 
@@ -149,7 +150,12 @@ export default function UsmleTestPage() {
   // ---- answering ----
   const choose = async (k) => {
     if (!active || !item || item.missing) return;
-    if (!timed) { if (!isAnswered(item)) setSel(k); return; }
+    if (!timed) {
+      if (isAnswered(item)) return;
+      if (firstPickRef.current[idx] === undefined) firstPickRef.current[idx] = k;
+      setSel(k);
+      return;
+    }
     const answer = item.answer === k ? null : k;
     setTest((t) => { const items = t.items.slice(); items[idx] = { ...items[idx], answer }; return { ...t, items }; });
     try { await save(idx, { answer }); } catch (e) { flash(errText(e, "Couldn't save your answer.")); }
@@ -157,7 +163,7 @@ export default function UsmleTestPage() {
   const submit = async () => {
     if (sel == null) return;
     setBusy(true);
-    try { await save(idx, { answer: sel }); setSel(null); }
+    try { await save(idx, { answer: sel, firstPick: firstPickRef.current[idx] ?? sel }); setSel(null); }
     catch (e) { flash(errText(e, "Couldn't submit. Try again.")); }
     finally { setBusy(false); }
   };
@@ -183,6 +189,15 @@ export default function UsmleTestPage() {
     if (!item || note === item.note) return;
     setTest((t) => { const items = t.items.slice(); items[idx] = { ...items[idx], note }; return { ...t, items }; });
     save(idx, { note }, { withTime: false }).catch(() => flash("Couldn't save your note."));
+  };
+  const toggleSaved = async (kind) => {
+    if (!item?.reveal) return;
+    const now = Boolean(item.reveal.saved?.[kind]);
+    try {
+      const r = await uapi.put(`/notebook/${item.qid}`, kind === "table" ? { tableSaved: !now } : { objectiveSaved: !now });
+      setTest((t) => { const items = t.items.slice(); items[idx] = { ...items[idx], reveal: { ...items[idx].reveal, saved: r.saved } }; return { ...t, items }; });
+      flash(now ? "Removed from your notebook" : "Saved to your notebook");
+    } catch (e) { flash(errText(e)); }
   };
   const toggleCard = async () => {
     if (!item?.reveal) return;
@@ -299,7 +314,7 @@ export default function UsmleTestPage() {
             item={item} labIndex={labIndex} test={test} last={last}
             onNext={() => (last ? (active ? setConfirmEnd(true) : setParams({})) : go(idx + 1))}
             onPrev={idx > 0 ? () => go(idx - 1) : null}
-            onCard={toggleCard} onNotes={() => setPanel("notes")} onReport={() => setReporting(true)}
+            onCard={toggleCard} onNotes={() => setPanel("notes")} onReport={() => setReporting(true)} onSave={toggleSaved}
           />
         )}
       </div>
@@ -395,7 +410,7 @@ function Options({ item, sel, timed, active, onChoose, onStrike }) {
   );
 }
 
-function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNotes, onReport }) {
+function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNotes, onReport, onSave }) {
   const r = item.reveal;
   const L = LETTERS[r.correctIndex];
   const mineWrong = !r.correct && !r.omitted;
@@ -434,7 +449,14 @@ function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNot
       )}
       <h3 className="us-h3 ok">Why {L} ({item.options[r.correctIndex]}) is correct</h3>
       <p className="us-expl-text">{r.explanation.correct}</p>
-      {r.explanation.table && <DataTable table={r.explanation.table} />}
+      {r.explanation.table && (
+        <div className="us-savable">
+          <DataTable table={r.explanation.table} />
+          <button type="button" className={`us-save-btn${r.saved?.table ? " on" : ""}`} onClick={() => onSave("table")}>
+            {r.saved?.table ? <><Svg d={ICONS.check} size={14} w={2.5} /> Table in your notebook</> : <><Svg d={ICONS.plus} size={14} /> Save table to notebook</>}
+          </button>
+        </div>
+      )}
       <h3 className="us-h3">Why the other options are wrong</h3>
       <ul className="us-wrongs">
         {others.filter((x) => !(mineWrong && x.k === item.answer)).map(({ o, k }) => (
@@ -450,6 +472,7 @@ function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNot
         <div className="us-objective-actions">
           <button type="button" className={`us-btn dark${r.cardSaved ? " on" : ""}`} onClick={onCard}>{r.cardSaved ? <><Svg d={ICONS.check} size={14} /> In flashcards</> : <><Svg d={ICONS.plus} size={14} /> Add flashcard</>}</button>
           <button type="button" className="us-btn dark" onClick={onNotes}><Svg d={ICONS.note} size={14} /> {item.note ? "Your note" : "Add a note"}</button>
+          <button type="button" className={`us-btn dark${r.saved?.objective ? " on" : ""}`} onClick={() => onSave("objective")}>{r.saved?.objective ? <><Svg d={ICONS.check} size={14} /> In notebook</> : <><Svg d={ICONS.book} size={14} /> Save to notebook</>}</button>
           <span className="us-grow" />
           {onPrev && <button type="button" className="us-btn dark" onClick={onPrev}><Svg d={ICONS.left} size={14} /> Previous</button>}
           <button type="button" className="us-btn accent" onClick={onNext}>{last ? (active ? "End block" : "Back to summary") : "Next question"} <Svg d={ICONS.right} size={14} /></button>

@@ -3,6 +3,7 @@ import UsmleTestPage from "./UsmleTestPage";
 import UsmleCreatePage from "./UsmleCreatePage";
 import { UsmleHubPage, UsmleHistoryPage, UsmlePerformancePage } from "./UsmlePages";
 import { UsmleFlashcardsPage, UsmleCardReviewPage, UsmleAssessmentPage, UsmleReportPage } from "./UsmleStudyPages";
+import UsmleNotebookPage from "./UsmleNotebookPage";
 import NotFoundPage from "../NotFoundPage";
 import { useVisibleViewport } from "./usmleKit";
 import "../../styles/dashboard.css";
@@ -22,6 +23,7 @@ export default function UsmleApp() {
       <Route path="flashcards/review" element={<UsmleCardReviewPage />} />
       <Route path="assessment" element={<UsmleAssessmentPage />} />
       <Route path="assessment/:id" element={<UsmleReportPage />} />
+      <Route path="notebook" element={<UsmleNotebookPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

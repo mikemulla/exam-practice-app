@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Shell, Svg, Stack, Meter, UsmleLoader } from "./common";
-import { uapi, useLoad, ICONS, clock, day, tone, plural } from "./usmleKit";
+import { uapi, errText, useLoad, ICONS, clock, day, tone, plural } from "./usmleKit";
 
 // ---------- Hub ----------
 export function UsmleHubPage() {
@@ -55,6 +55,7 @@ export function UsmleHubPage() {
         <Tile icon={ICONS.chart} title="Performance" note="By subject, system and topic" badge={data.weakestSubject ? `${data.weakestSubject.name.slice(0, 12)} ${data.weakestSubject.pct}%` : null} badgeTone="red" onClick={() => navigate("/usmle/performance")} />
         <Tile icon={ICONS.cards} title="Flashcards" note="Spaced review of cards from your questions" badge={data.cardsDue ? `${data.cardsDue} due` : null} badgeTone="blue" onClick={() => navigate("/usmle/flashcards")} />
         <Tile icon={ICONS.clock} title="Self-assessment" note={`${a.blocks}×${a.perBlock} timed exam with a score report`} badge={a.open ? `Block ${a.open.blocksDone + 1} next` : a.last ? `Last ${a.last.pct}%` : a.available ? `Form ${a.taken + 1}` : null} badgeTone="green" onClick={() => navigate("/usmle/assessment")} />
+        <Tile icon={ICONS.book} title="Notebook" note="Your notes and saved explanations, searchable" badge={data.notebook ? `${data.notebook} saved` : null} badgeTone="blue" onClick={() => navigate("/usmle/notebook")} />
       </div>
     </Shell>
   );
@@ -109,6 +110,67 @@ export function UsmleHistoryPage() {
   );
 }
 
+// ---------- Exam habits (Performance → Habits) ----------
+function Habits() {
+  const navigate = useNavigate();
+  const { data, error } = useLoad(() => uapi.get("/insights"), []);
+  const [msg, setMsg] = useState("");
+  if (error) return <div className="us-banner" role="alert">{error}</div>;
+  if (!data) return <p className="us-muted">Looking at your last blocks…</p>;
+  if (!data.blocks) return <div className="us-empty"><p>Finish a block and your exam habits show up here: which answer changes help or hurt you, and where your pace costs points.</p></div>;
+  const c = data.changes, p = data.pace;
+  const share = (n) => (c.total ? Math.round((100 * n) / c.total) : 0);
+  const review = async (qids, label) => {
+    setMsg("");
+    try { const t = await uapi.post("/tests", { mode: "tutor", by: "qids", qids, label }); navigate(`/usmle/test/${t.id}`); }
+    catch (e) { setMsg(errText(e)); }
+  };
+  const addCards = async (qids) => {
+    try { const r = await uapi.post("/cards", { questionIds: qids, source: "wrong" }); setMsg(`${plural(r.added, "card")} added to your flashcards.`); }
+    catch (e) { setMsg(errText(e)); }
+  };
+  const coach = !c.total
+    ? "You didn't change any answers in these blocks."
+    : c.net < 0
+      ? `Changing answers cost you ${plural(-c.net, "net point")}. Keep your first pick unless you spot a clue in the question you missed the first time.`
+      : c.net > 0
+        ? `Changing answers gained you ${plural(c.net, "net point")}. Your second looks are paying off.`
+        : "Your answer changes broke even: as many helped as hurt.";
+  return (
+    <>
+      <section className="us-card">
+        <div className="us-card-head"><h2 className="us-h2">Answer changes</h2><span className="us-chip">Last {plural(data.blocks, "block")} · {data.questions} Q</span></div>
+        <p className="us-muted small">Every switch between your first pick and your final answer.</p>
+        <div className="us-habit3">
+          <div className="bad"><b>{c.rightToWrong}</b><span>Right → wrong</span><small>{share(c.rightToWrong)}% of your changes</small></div>
+          <div className="ok"><b>{c.wrongToRight}</b><span>Wrong → right</span><small>{share(c.wrongToRight)}% of your changes</small></div>
+          <div className="mid"><b>{c.wrongToWrong}</b><span>Wrong → wrong</span><small>{share(c.wrongToWrong)}% of your changes</small></div>
+        </div>
+        <p className={`us-coach${c.net < 0 ? " warn" : ""}`}>{coach}</p>
+        {c.rightToWrongIds.length > 0 && (
+          <button type="button" className="us-btn wide" onClick={() => review(c.rightToWrongIds, "changed")}>Review the {plural(c.rightToWrongIds.length, "right answer")} you changed <Svg d={ICONS.right} size={14} /></button>
+        )}
+      </section>
+      <section className="us-card">
+        <div className="us-card-head"><h2 className="us-h2">Pace</h2><span className="us-chip">Exam pace: {p.targetSec}s a question</span></div>
+        <div className="us-pacerow">
+          <div className="us-grow"><b>Correct answers ({p.correct})</b><small>Your usual pace when you get it right</small></div>
+          <span className="us-chip good">{p.correctAvgSec != null ? `Avg ${p.correctAvgSec}s` : "–"}</span>
+        </div>
+        <div className="us-pacerow">
+          <div className="us-grow"><b>Rushed misses under {p.rushedUnderSec}s ({p.rushed.length})</b><small>Answered too fast: a missed detail or lead-in</small></div>
+          <button type="button" className="us-pill-btn" disabled={!p.rushed.length} onClick={() => review(p.rushed, "rushed")}>Review {p.rushed.length} <Svg d={ICONS.right} size={12} /></button>
+        </div>
+        <div className="us-pacerow">
+          <div className="us-grow"><b>Overthought misses over {p.overthoughtOverSec}s ({p.overthought.length})</b><small>Stuck between two answers: good flashcard material</small></div>
+          <button type="button" className="us-pill-btn" disabled={!p.overthought.length} onClick={() => addCards(p.overthought)}>+ Add {plural(p.overthought.length, "card")}</button>
+        </div>
+        {msg && <p className="us-ok-note" role="status">{msg}</p>}
+      </section>
+    </>
+  );
+}
+
 // ---------- Performance ----------
 function Areas({ rows, kind, title, drill }) {
   return (
@@ -140,7 +202,7 @@ export function UsmlePerformancePage() {
   return (
     <Shell title="Performance" sub="Step 1 · first attempts only">
       <div className="us-seg wide" role="tablist" aria-label="View">
-        {[["overall", "Overall"], ["system", "By system"], ["topic", "By topic"]].map(([id, name]) => (
+        {[["overall", "Overall"], ["system", "By system"], ["topic", "By topic"], ["habits", "Habits"]].map(([id, name]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}</button>
         ))}
       </div>
@@ -171,6 +233,7 @@ export function UsmlePerformancePage() {
       )}
       {tab === "system" && <Areas rows={data.bySystem} kind="system" title="By system" drill={drill} />}
       {tab === "topic" && <Areas rows={data.byTopic} kind="topic" title="By topic" drill={drill} />}
+      {tab === "habits" && <Habits />}
       <p className="us-foot">Your rank against other students appears once enough of them have answered the same questions.</p>
     </Shell>
   );
