@@ -317,7 +317,22 @@ body.dark-mode .us-bars span.last { background: var(--us-accent); }
 .us-verdict.omit { background: var(--us-mid-bg); border-color: var(--us-mid-line, #fcd34d); color: var(--us-mid); }
 .us-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .us-expl-text { font-size: 15.5px; line-height: 1.7; margin: 0 0 10px; }
-.us-yourpick { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--us-bad-bg); border-left: 4px solid #ef4444; font-size: 14.5px; line-height: 1.6; }
+.us-tempt { margin: 14px 0 0; border: 1px solid var(--us-bad-line); border-left: 4px solid #ef4444; border-radius: 12px; background: var(--us-card); overflow: hidden; }
+.us-tempt h3 { margin: 0; padding: 10px 14px 0; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--us-bad); }
+.us-tempt-pick { margin: 4px 0 0; padding: 0 14px; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.us-tempt dl { margin: 10px 0 0; padding: 0 14px 12px; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px 12px; font-size: 14.5px; line-height: 1.55; }
+.us-tempt dt { font-size: 12.5px; font-weight: 700; color: var(--us-text-2); padding-top: 2px; }
+.us-tempt dd { margin: 0; }
+.us-tempt.omit { border-color: var(--us-line); border-left-color: #94a3b8; }
+.us-twin { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: var(--us-soft); border-top: 1px solid var(--us-line); font-size: 14px; color: var(--us-text-2); }
+.us-tempt.omit .us-twin { border-top: 0; }
+.us-twin b { color: var(--us-text); }
+.us-twin.none { margin: 0; display: block; }
+@media (max-width: 560px) {
+  .us-tempt dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .us-tempt dd { margin-bottom: 8px; }
+  .us-twin .us-btn { width: 100%; justify-content: center; }
+}
 .us-wrongs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .us-wrongs li { padding: 10px 14px; border: 1px solid var(--us-line); border-radius: 12px; background: var(--us-card); font-size: 14.5px; line-height: 1.6; }
 .us-findings { margin: 14px 0 0; border: 1px solid var(--us-line); border-radius: 12px; padding: 12px; background: var(--us-card); }

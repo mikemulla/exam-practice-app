@@ -37,6 +37,7 @@ export default function UsmleTestPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [noTwin, setNoTwin] = useState({}); // questions with no unseen twin left
   const [, setTick] = useState(0);
   const startRef = useRef(Date.now()); // when the current question was opened (or last saved)
   const firstPickRef = useRef({}); // tutor: first option clicked on each question, for the answer-change audit
@@ -145,6 +146,34 @@ export default function UsmleTestPage() {
   const leave = async () => {
     if (active) await save(idx).catch(() => {});
     navigate(test?.kind === "assessment" ? `/usmle/assessment/${test.assessment}` : "/usmle");
+  };
+
+  // ---- twin question: one unseen question on the same topic, then back here ----
+  const twinOf = test?.filters?.by === "twin" ? test.filters : null;
+  const openTwin = async () => {
+    if (!item || busy) return;
+    setBusy(true);
+    try {
+      if (active) await save(idx).catch(() => {});
+      const back = twinOf?.back || { testId: test.id, index: idx };
+      const t = await uapi.post("/tests", { by: "twin", step: test.step, qid: item.qid, back });
+      navigate(`/usmle/test/${t.id}`);
+    } catch (e) {
+      if (e?.data?.reason === "no_twin") setNoTwin((m) => ({ ...m, [item.qid]: true }));
+      else flash(errText(e, "Couldn't open a twin question. Try again."));
+      setBusy(false);
+    }
+  };
+  const backToBlock = async () => {
+    if (!twinOf?.back || busy) return;
+    setBusy(true);
+    try {
+      if (active) { await save(idx).catch(() => {}); await uapi.post(`/tests/${test.id}/finish`); }
+      navigate(`/usmle/test/${twinOf.back.testId}?review=1&q=${twinOf.back.index}`);
+    } catch (e) {
+      flash(errText(e, "Couldn't go back to your block. Try again."));
+      setBusy(false);
+    }
   };
 
   // ---- answering ----
@@ -312,7 +341,9 @@ export default function UsmleTestPage() {
         {showExplain && (
           <Explanation
             item={item} labIndex={labIndex} test={test} last={last}
-            onNext={() => (last ? (active ? setConfirmEnd(true) : setParams({})) : go(idx + 1))}
+            onNext={() => (last && twinOf?.back ? backToBlock() : last ? (active ? setConfirmEnd(true) : setParams({})) : go(idx + 1))}
+            nextLabel={last && twinOf?.back ? "Back to your block" : null}
+            twin={{ open: openTwin, none: Boolean(noTwin[item.qid]), busy }}
             onPrev={idx > 0 ? () => go(idx - 1) : null}
             onCard={toggleCard} onNotes={() => setPanel("notes")} onReport={() => setReporting(true)} onSave={toggleSaved}
           />
@@ -410,7 +441,7 @@ function Options({ item, sel, timed, active, onChoose, onStrike }) {
   );
 }
 
-function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNotes, onReport, onSave }) {
+function Explanation({ item, labIndex, test, last, onNext, nextLabel, twin, onPrev, onCard, onNotes, onReport, onSave }) {
   const r = item.reveal;
   const L = LETTERS[r.correctIndex];
   const mineWrong = !r.correct && !r.omitted;
@@ -442,11 +473,19 @@ function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNot
           </div>
         </div>
       )}
-      {mineWrong && r.explanation.wrong[item.answer] && (
-        <div className="us-yourpick">
-          <b>Why your pick ({LETTERS[item.answer]}, {item.options[item.answer]}) was wrong:</b> {r.explanation.wrong[item.answer]}
-        </div>
+      {mineWrong && (r.tempting || r.explanation.wrong[item.answer]) && (
+        <section className="us-tempt" aria-label="Why your pick was tempting">
+          <h3>Why your pick was tempting</h3>
+          <p className="us-tempt-pick"><b>{LETTERS[item.answer]}.</b> {item.options[item.answer]}</p>
+          <dl>
+            {r.tempting?.fits && <><dt>Where it fits</dt><dd>{r.tempting.fits}</dd></>}
+            {r.tempting?.pull && <><dt>Why it pulls</dt><dd>{r.tempting.pull}</dd></>}
+            {r.explanation.wrong[item.answer] && <><dt>Why not here</dt><dd>{r.explanation.wrong[item.answer]}</dd></>}
+          </dl>
+          <TwinRow twin={twin} topic={item.topicName} />
+        </section>
       )}
+      {r.omitted && <section className="us-tempt omit" aria-label="Twin question"><TwinRow twin={twin} topic={item.topicName} /></section>}
       <h3 className="us-h3 ok">Why {L} ({item.options[r.correctIndex]}) is correct</h3>
       <p className="us-expl-text">{r.explanation.correct}</p>
       {r.explanation.table && (
@@ -475,10 +514,21 @@ function Explanation({ item, labIndex, test, last, onNext, onPrev, onCard, onNot
           <button type="button" className={`us-btn dark${r.saved?.objective ? " on" : ""}`} onClick={() => onSave("objective")}>{r.saved?.objective ? <><Svg d={ICONS.check} size={14} /> In notebook</> : <><Svg d={ICONS.book} size={14} /> Save to notebook</>}</button>
           <span className="us-grow" />
           {onPrev && <button type="button" className="us-btn dark" onClick={onPrev}><Svg d={ICONS.left} size={14} /> Previous</button>}
-          <button type="button" className="us-btn accent" onClick={onNext}>{last ? (active ? "End block" : "Back to summary") : "Next question"} <Svg d={ICONS.right} size={14} /></button>
+          <button type="button" className="us-btn accent" onClick={onNext}>{nextLabel || (last ? (active ? "End block" : "Back to summary") : "Next question")} <Svg d={ICONS.right} size={14} /></button>
         </div>
       </div>
     </aside>
+  );
+}
+
+function TwinRow({ twin, topic }) {
+  if (!twin) return null;
+  if (twin.none) return <p className="us-twin none">You've done every question on {topic}. A review block of your misses is the next best step.</p>;
+  return (
+    <div className="us-twin">
+      <span><b>Test it again</b> with a new case on {topic}.</span>
+      <button type="button" className="us-btn primary small" disabled={twin.busy} onClick={twin.open}>{twin.busy ? "Opening…" : "Try a twin question"} <Svg d={ICONS.right} size={14} /></button>
+    </div>
   );
 }
 
@@ -595,6 +645,7 @@ function Summary({ test, onReview, navigate, setTest }) {
         </button>
       )}
       <div className="us-actions">
+        {test.filters?.by === "twin" && test.filters.back && <button type="button" className="us-btn" onClick={() => navigate(`/usmle/test/${test.filters.back.testId}?review=1&q=${test.filters.back.index}`)}><Svg d={ICONS.left} size={14} /> Back to your block</button>}
         <button type="button" className="us-btn" onClick={() => onReview(0)}>Review answers</button>
         <button type="button" className="us-btn primary" onClick={() => navigate(`/usmle/create?mode=${test.mode}`)}>New {test.mode} block</button>
       </div>

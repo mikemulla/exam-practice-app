@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useParams } from "react-router-dom";
 import UsmleTestPage from "./UsmleTestPage";
 import UsmleCreatePage from "./UsmleCreatePage";
 import { UsmleHubPage, UsmleHistoryPage, UsmlePerformancePage } from "./UsmlePages";
@@ -16,7 +16,7 @@ export default function UsmleApp() {
     <Routes>
       <Route index element={<UsmleHubPage />} />
       <Route path="create" element={<UsmleCreatePage />} />
-      <Route path="test/:id" element={<UsmleTestPage />} />
+      <Route path="test/:id" element={<TestPage />} />
       <Route path="tests" element={<UsmleHistoryPage />} />
       <Route path="performance" element={<UsmlePerformancePage />} />
       <Route path="flashcards" element={<UsmleFlashcardsPage />} />
@@ -27,4 +27,10 @@ export default function UsmleApp() {
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
+}
+
+// A fresh page for each block, so moving to a twin question and back starts clean.
+function TestPage() {
+  const { id } = useParams();
+  return <UsmleTestPage key={id} />;
 }
