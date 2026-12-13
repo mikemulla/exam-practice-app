@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StudentHeader from "../../components/StudentHeader";
+import BamboLoader from "../../components/BamboLoader";
 import { ICONS, labFlag, fmtValue, shortName, segments, selectionOffsets, mergeHighlight, tone } from "./usmleKit";
 
 // ---------- layout ----------
@@ -234,3 +235,17 @@ export function LabPanel({ labs, inQuestion = [], pinQuestion = false, variant =
 // ---------- the question stem ----------
 // Splits the text at paragraph breaks, the [LABS] marker and highlight edges. Every text span
 // carries data-off (its start in questionText), so a selection maps back to character offsets.
+
+// The site's loader, with a message for the page that's opening and a USMLE tip.
+const TIPS = [
+  "Tip: timed mode gives you 90 seconds a question, the same pace as the real exam.",
+  "Tip: strike out options you've ruled out. Right-click them or tap S.",
+  "Tip: read the last line of the question first, so you know what it's asking.",
+  "Tip: after a block, read why the wrong options are wrong, not just why the right one is right.",
+  "Tip: add the card from each question you miss, then clear your due flashcards every day.",
+  "Tip: in tutor mode, the lab values from the question are pinned at the top of the lab panel.",
+];
+export function UsmleLoader({ message }) {
+  const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
+  return <BamboLoader message={message} tip={tip} />;
+}

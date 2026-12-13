@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import BamboLoader from "../../components/BamboLoader";
-import { Svg, Ring, Meter, Shell, LabPanel, Calculator, Stem, DataTable } from "./common";
+import { Svg, Ring, Meter, Shell, LabPanel, Calculator, Stem, DataTable, UsmleLoader } from "./common";
 import { uapi, errText, useLabs, useLabIndex, clock, LETTERS, ICONS, tone, plural, keyFindings, fmtValue } from "./usmleKit";
 
 const STEP_NAME = { step1: "Step 1", step2ck: "Step 2 CK" };
@@ -210,7 +209,7 @@ export default function UsmleTestPage() {
   });
 
   if (error) return <Shell title="USMLE preparation"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!test || !item) return <BamboLoader />;
+  if (!test || !item) return <UsmleLoader message="Opening your block" />;
   if (view === "summary") return <Summary test={test} onReview={(q = 0) => { setParams({ review: "1", q: String(q) }); setIdx(q); }} navigate={navigate} setTest={setTest} />;
 
   const unanswered = test.items.filter((x) => !isAnswered(x)).length;

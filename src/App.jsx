@@ -193,7 +193,7 @@ export function AppRoutes() {
           path="/usmle/*"
           element={
             <ProtectedUserRoute>
-              <Suspense fallback={<BamboLoader />}>
+              <Suspense fallback={<BamboLoader message="Opening USMLE preparation" tip="Tip: timed mode gives you 90 seconds a question, the same pace as the real exam." />}>
                 <UsmleApp />
               </Suspense>
             </ProtectedUserRoute>

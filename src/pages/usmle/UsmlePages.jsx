@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import BamboLoader from "../../components/BamboLoader";
-import { Shell, Svg, Stack, Meter } from "./common";
+import { Shell, Svg, Stack, Meter, UsmleLoader } from "./common";
 import { uapi, useLoad, ICONS, clock, day, tone, plural } from "./usmleKit";
 
 // ---------- Hub ----------
@@ -10,7 +9,7 @@ export function UsmleHubPage() {
   const { data, error } = useLoad(() => uapi.get("/overview"), []);
   const [stepMsg, setStepMsg] = useState("");
   if (error) return <Shell title="USMLE preparation" back={null}><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!data) return <BamboLoader />;
+  if (!data) return <UsmleLoader message="Opening USMLE preparation" />;
   const empty = data.bank === 0;
   const a = data.assessment;
   return (
@@ -76,7 +75,7 @@ export function UsmleHistoryPage() {
   const { data, error } = useLoad(() => uapi.get("/tests"), []);
   const [filter, setFilter] = useState("all");
   if (error) return <Shell title="Previous tests"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!data) return <BamboLoader />;
+  if (!data) return <UsmleLoader message="Loading your previous tests" />;
   const c = data.counts;
   const rows = data.tests.filter((t) => filter === "all" || (filter === "paused" ? t.status === "active" : t.mode === filter));
   return (
@@ -132,7 +131,7 @@ export function UsmlePerformancePage() {
   const { data, error } = useLoad(() => uapi.get("/performance"), []);
   const [tab, setTab] = useState("overall");
   if (error) return <Shell title="Performance"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!data) return <BamboLoader />;
+  if (!data) return <UsmleLoader message="Working out your performance" />;
   const answered = data.correct + data.incorrect + data.omitted;
   const drill = (kind, id) => {
     const q = kind === "subject" ? `by=subject&subjects=${id}` : kind === "topic" ? `by=topic&topics=${id}` : `by=system&systems=${id}`;

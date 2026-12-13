@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import BamboLoader from "../../components/BamboLoader";
-import { Shell, Svg, Ring, Meter } from "./common";
+import { Shell, Svg, Ring, Meter, UsmleLoader } from "./common";
 import { uapi, errText, useLoad, ICONS, day, tone, plural } from "./usmleKit";
 
 const inDays = (d) => (d === 0 ? "today" : d === 1 ? "1 day" : `${d} days`);
@@ -15,7 +14,7 @@ export function UsmleFlashcardsPage() {
   const [back, setBack] = useState("");
   const [msg, setMsg] = useState("");
   if (error) return <Shell title="Flashcards"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!data) return <BamboLoader />;
+  if (!data) return <UsmleLoader message="Loading your flashcards" />;
   const save = async () => {
     try { await uapi.post("/cards", { front, back }); setFront(""); setBack(""); setWriting(false); setMsg("Card saved. It's due today."); reload(); }
     catch (e) { setMsg(errText(e)); }
@@ -65,7 +64,7 @@ export function UsmleCardReviewPage() {
   const [err, setErr] = useState("");
   const list = cards || data?.cards;
   if (error) return <Shell title="Flashcards" back="/usmle/flashcards"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!list) return <BamboLoader />;
+  if (!list) return <UsmleLoader message="Getting your cards ready" />;
   const card = list[i];
   const deckName = deck === "wrong" ? "From my wrong answers" : deck === "own" ? "Cards I wrote" : deck.startsWith("sys:") ? card?.systemName || "System deck" : "All decks";
   if (!card) {
@@ -145,7 +144,7 @@ export function UsmleAssessmentPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   if (error) return <Shell title="Self-assessment"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!data) return <BamboLoader />;
+  if (!data) return <UsmleLoader message="Loading your self-assessment" />;
   const a = data.o.assessment;
   const open = data.list.find((x) => !x.finished);
   const done = data.list.filter((x) => x.finished);
@@ -199,7 +198,7 @@ export function UsmleReportPage() {
   const { data, error } = useLoad(() => uapi.get(`/assessments/${id}`), [id]);
   const [msg, setMsg] = useState("");
   if (error) return <Shell title="Assessment report" back="/usmle/assessment"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!data) return <BamboLoader />;
+  if (!data) return <UsmleLoader message="Loading your report" />;
   if (!data.finished) {
     return (
       <Shell title="Block finished" sub="Self-assessment" back="/usmle/assessment">

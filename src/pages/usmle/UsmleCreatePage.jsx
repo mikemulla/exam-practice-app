@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import BamboLoader from "../../components/BamboLoader";
-import { Shell, Svg } from "./common";
+import { Shell, Svg, UsmleLoader } from "./common";
 import { uapi, errText, useLoad, ICONS, plural } from "./usmleKit";
 
 const POOLS = [["unused", "Unused"], ["incorrect", "Incorrect"], ["marked", "Marked"], ["omitted", "Omitted"]];
@@ -51,7 +50,7 @@ export default function UsmleCreatePage() {
   }, [data, pool, by, systems, topics, subjects, subjectSystem, topicIndex]);
 
   if (error) return <Shell title="Create a test"><div className="us-banner" role="alert">{error}</div></Shell>;
-  if (!data) return <BamboLoader />;
+  if (!data) return <UsmleLoader message="Counting your questions" />;
 
   const n = (c) => c?.[pool] ?? 0;
   const toggle = (set, setter, id) => { const s = new Set(set); s.has(id) ? s.delete(id) : s.add(id); setter(s); };
