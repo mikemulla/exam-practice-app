@@ -4,7 +4,7 @@ export const SITE_LINK = "https://bamboapp.me";
 const INVITE_KEY = "bamboInvite";
 const NEXT_KEY = "bamboAfterLogin";
 const DAY = 24 * 60 * 60 * 1000;
-const NEXT_PATH = /^\/(c|test\/challenge)\/[A-Za-z0-9]{4,8}$/;
+const NEXT_PATH = /^\/(c|test\/challenge|usmle\/co)\/[A-Za-z0-9]{4,8}$/;
 
 export const inviteLink = (code) => `${SITE_LINK}/join/${code}`;
 export const challengeLink = (code) => `${SITE_LINK}/c/${code}`;

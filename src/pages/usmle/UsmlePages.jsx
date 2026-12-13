@@ -56,6 +56,7 @@ export function UsmleHubPage() {
         <Tile icon={ICONS.cards} title="Flashcards" note="Spaced review of cards from your questions" badge={data.cardsDue ? `${data.cardsDue} due` : null} badgeTone="blue" onClick={() => navigate("/usmle/flashcards")} />
         <Tile icon={ICONS.clock} title="Self-assessment" note={`${a.blocks}×${a.perBlock} timed exam with a score report`} badge={a.open ? `Block ${a.open.blocksDone + 1} next` : a.last ? `Last ${a.last.pct}%` : a.available ? `Form ${a.taken + 1}` : null} badgeTone="green" onClick={() => navigate("/usmle/assessment")} />
         <Tile icon={ICONS.book} title="Notebook" note="Your notes and saved explanations, searchable" badge={data.notebook ? `${data.notebook} saved` : null} badgeTone="blue" onClick={() => navigate("/usmle/notebook")} />
+        <Tile icon={ICONS.users} title="Co-Block" note="Same block as your friends, then compare answers" badge={data.coToDo ? `${data.coToDo} to finish` : null} badgeTone="amber" onClick={() => navigate("/usmle/co")} />
       </div>
     </Shell>
   );
@@ -90,7 +91,7 @@ export function UsmleHistoryPage() {
         {rows.map((t) => (
           <div key={t.id} className={`us-test${t.status === "active" ? " paused" : ""}`}>
             <div className="us-grow">
-              <b>{t.label} <span className={`us-mode ${t.mode}`}>{t.mode === "tutor" ? "Tutor" : "Timed"}</span></b>
+              <b>{t.label} <span className={`us-mode ${t.mode}`}>{t.mode === "tutor" ? "Tutor" : "Timed"}</span>{t.coCode && <button type="button" className="us-mode co" onClick={() => navigate(`/usmle/co/${t.coCode}`)}>Co-Block</button>}</b>
               <small>{t.status === "active" ? `Paused ${day(t.createdAt).toLowerCase() === "today" ? "today" : day(t.createdAt)} · ${t.answered} of ${t.total} answered` : `${day(t.finishedAt)} · ${t.correct}/${t.total} correct${t.mode === "timed" ? ` · ${clock(t.timeUsedMs)}` : ""}`}</small>
               {t.status === "active" && <Meter pct={Math.round((100 * t.answered) / t.total)} />}
             </div>

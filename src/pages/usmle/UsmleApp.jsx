@@ -4,6 +4,7 @@ import UsmleCreatePage from "./UsmleCreatePage";
 import { UsmleHubPage, UsmleHistoryPage, UsmlePerformancePage } from "./UsmlePages";
 import { UsmleFlashcardsPage, UsmleCardReviewPage, UsmleAssessmentPage, UsmleReportPage } from "./UsmleStudyPages";
 import UsmleNotebookPage from "./UsmleNotebookPage";
+import { UsmleCoListPage, UsmleCoBlockPage } from "./UsmleCoBlockPage";
 import NotFoundPage from "../NotFoundPage";
 import { useVisibleViewport } from "./usmleKit";
 import "../../styles/dashboard.css";
@@ -24,6 +25,8 @@ export default function UsmleApp() {
       <Route path="assessment" element={<UsmleAssessmentPage />} />
       <Route path="assessment/:id" element={<UsmleReportPage />} />
       <Route path="notebook" element={<UsmleNotebookPage />} />
+      <Route path="co" element={<UsmleCoListPage />} />
+      <Route path="co/:code" element={<UsmleCoBlockPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

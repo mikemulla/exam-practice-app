@@ -586,6 +586,11 @@ function Notes({ value, onClose }) {
 
 // ---- end of block ----
 function Summary({ test, onReview, navigate, setTest }) {
+  const [sharing, setSharing] = useState(false);
+  const shareCo = async () => {
+    setSharing(true);
+    try { const c = await uapi.post("/co", { testId: test.id }); navigate(`/usmle/co/${c.code}`); } catch { setSharing(false); }
+  };
   const s = test.summary;
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState("");
@@ -638,6 +643,12 @@ function Summary({ test, onReview, navigate, setTest }) {
         </div>
       )}
       {msg && <p className="us-ok-note" role="status">{msg}</p>}
+      {test.coCode && (
+        <button type="button" className="us-callout blue" onClick={() => navigate(`/usmle/co/${test.coCode}`)}>
+          <div><b>Co-Block: compare answers</b><span>See what everyone picked on each question.</span></div>
+          <span className="us-link">Compare <Svg d={ICONS.right} size={14} /></span>
+        </button>
+      )}
       {test.mode === "tutor" && (
         <button type="button" className="us-callout blue" onClick={timedTen}>
           <div><b>Ready for exam pace?</b><span>Try 10 questions from the same areas against the clock.</span></div>
@@ -647,6 +658,9 @@ function Summary({ test, onReview, navigate, setTest }) {
       <div className="us-actions">
         {test.filters?.by === "twin" && test.filters.back && <button type="button" className="us-btn" onClick={() => navigate(`/usmle/test/${test.filters.back.testId}?review=1&q=${test.filters.back.index}`)}><Svg d={ICONS.left} size={14} /> Back to your block</button>}
         <button type="button" className="us-btn" onClick={() => onReview(0)}>Review answers</button>
+        {!test.coCode && test.kind === "practice" && test.filters?.by !== "twin" && (
+          <button type="button" className="us-btn" disabled={sharing} onClick={shareCo}>{sharing ? "Making a code…" : "Share with friends"}</button>
+        )}
         <button type="button" className="us-btn primary" onClick={() => navigate(`/usmle/create?mode=${test.mode}`)}>New {test.mode} block</button>
       </div>
     </Shell>

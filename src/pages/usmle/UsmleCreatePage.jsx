@@ -24,6 +24,7 @@ export default function UsmleCreatePage() {
   const [count, setCount] = useState(COUNTS.includes(Number(params.get("count"))) ? Number(params.get("count")) : 20);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
+  const [co, setCo] = useState(params.get("co") === "1"); // share as a Co-Block once made
 
   const topicIndex = useMemo(() => {
     const m = new Map();
@@ -87,6 +88,10 @@ export default function UsmleCreatePage() {
       if (by === "topic") body.topics = [...topics];
       if (by === "subject") Object.assign(body, { subjects: [...subjects], systems: subjectSystem ? [subjectSystem] : [] });
       const t = await uapi.post("/tests", body);
+      if (co) {
+        const shared = await uapi.post("/co", { testId: t.id }).catch(() => null);
+        if (shared?.code) { navigate(`/usmle/co/${shared.code}`); return; }
+      }
       navigate(`/usmle/test/${t.id}`);
     } catch (e) { setStartError(errText(e, "Couldn't start the block.")); setStarting(false); }
   };
@@ -251,12 +256,16 @@ export default function UsmleCreatePage() {
       <div className="us-startbar">
         <p>{summaryLine}</p>
         {startError && <p className="us-err" role="alert">{startError}</p>}
+        <label className="us-co-toggle">
+          <input type="checkbox" checked={co} onChange={(e) => setCo(e.target.checked)} />
+          <span><b>Co-Block</b> Share these questions with friends and compare answers</span>
+        </label>
         <div>
           <div className="us-seg" role="radiogroup" aria-label="Number of questions">
             {COUNTS.map((c) => <button key={c} type="button" role="radio" aria-checked={count === c} onClick={() => setCount(c)}>{c}</button>)}
           </div>
           <button type="button" className="us-btn primary big" disabled={!picked || available === 0 || starting} onClick={start}>
-            {starting ? "Starting…" : `Start ${take || count} in ${mode === "tutor" ? "Tutor" : "Timed"}`} <Svg d={ICONS.right} size={16} />
+            {starting ? (co ? "Making your Co-Block…" : "Starting…") : `${co ? "Share" : "Start"} ${take || count} in ${mode === "tutor" ? "Tutor" : "Timed"}`} <Svg d={ICONS.right} size={16} />
           </button>
         </div>
       </div>
