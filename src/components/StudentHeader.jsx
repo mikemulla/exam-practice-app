@@ -38,6 +38,7 @@ const GROUPS = [
     items: [
       ["clerking", "Clerk a patient", "/clerking", "AI patient, then present to the consultant"],
       ["anatomy", "3D anatomy", "/anatomy", "Tap any bone, muscle, nerve or vessel"],
+      ["usmle", "USMLE preparation", "/usmle", "Step 1 question bank, flashcards and self-assessment"],
     ],
   },
 ];
@@ -48,6 +49,7 @@ const ICON_PATHS = {
   leaderboard: <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4" />,
   clerking: <path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a5 5 0 0 0 10 0v-2M20 12a2 2 0 1 0 0-.01" />,
   anatomy: <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" />,
+  usmle: <path d="M9 3h6M10 3v6L4 19a1 1 0 0 0 .9 1.5h14.2A1 1 0 0 0 20 19l-6-10V3M7.5 14h9" />,
 };
 
 export default function StudentHeader({ active }) {
@@ -158,7 +160,7 @@ export default function StudentHeader({ active }) {
               {openGroup.items.map(([key, label, path, note]) => (
                 <button key={key} type="button" role="menuitem" aria-current={active === key ? "page" : undefined} onClick={() => go(path)}>
                   <span className={`db-drop-icon ${key}`}><Icon d={ICON_PATHS[key]} /></span>
-                  <span><b>{label}</b><small>{note}</small></span>
+                  <span><b>{label}{key === "usmle" && <em style={{ marginLeft: 6, padding: "1px 6px", borderRadius: 6, background: "#dcfce7", color: "#166534", fontSize: 11, fontStyle: "normal", fontWeight: 700 }}>New</em>}</b><small>{note}</small></span>
                 </button>
               ))}
             </div>

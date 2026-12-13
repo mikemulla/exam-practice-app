@@ -56,6 +56,7 @@ import { AnatomyNotesIndex, AnatomyNotesRegion } from "./anatomy/AnatomyNotesPag
 const AnatomyLibraryPage = lazy(() => import("./anatomy/AnatomyLibraryPage"));
 const RegionViewer = lazy(() => import("./anatomy/RegionViewer"));
 const AnatomyViewer = lazy(() => import("./anatomy/AnatomyViewer")); // fetal development viewer
+const UsmleApp = lazy(() => import("./pages/usmle/UsmleApp")); // Clinical ▾ → USMLE preparation
 
 export function AppRoutes() {
   return (
@@ -185,6 +186,16 @@ export function AppRoutes() {
           element={
             <ProtectedUserRoute>
               <ClerkingSessionPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/usmle/*"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader />}>
+                <UsmleApp />
+              </Suspense>
             </ProtectedUserRoute>
           }
         />
