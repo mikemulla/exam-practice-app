@@ -1,0 +1,49 @@
+/* Ad boxes and the ad-free page. Uses the site's colour variables, so it follows dark mode. */
+.bmb-ad { width: 100%; margin: 16px auto; padding: 10px 12px 12px; border: 1px dashed var(--border-color, #d6dbe2); border-radius: 14px; background: var(--bg-secondary, #fff); box-sizing: border-box; }
+.bmb-ad-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-size: 11.5px; color: var(--text-secondary, #6b7280); }
+.bmb-ad-top span { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.bmb-ad-top a { color: var(--button-primary, #185fa5); font-weight: 600; text-decoration: none; }
+.bmb-ad-top a:hover { text-decoration: underline; }
+.bmb-ad-frame { display: flex; justify-content: center; overflow: hidden; }
+.bmb-ad-frame iframe { border: 0; display: block; max-width: 100%; background: transparent; }
+
+.af-wrap { display: flex; flex-direction: column; gap: 16px; }
+.af-card { background: var(--bg-secondary, #fff); border: 1px solid var(--border-color, #e5e7eb); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.af-hero { background: #0f2747; color: #fff; border: 0; }
+.af-hero h1 { margin: 0; font-size: 26px; line-height: 1.2; }
+.af-hero p { margin: 0; color: rgba(255,255,255,.82); line-height: 1.55; }
+.af-price { display: flex; align-items: baseline; gap: 8px; }
+.af-price b { font-size: 40px; line-height: 1; font-weight: 800; }
+.af-price span { color: rgba(255,255,255,.8); font-size: 15px; }
+.af-hero .st-btn { align-self: flex-start; background: #fff; color: #0f2747; border-color: #fff; font-weight: 700; }
+.af-hero .st-btn:disabled { opacity: .7; }
+.af-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.af-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; line-height: 1.5; font-size: 15px; }
+.af-list li::before { content: "✓"; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(22,163,74,.12); color: #15803d; font-weight: 800; font-size: 13px; }
+.af-status { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; font-weight: 600; line-height: 1.5; }
+.af-status.ok { background: #effaf3; color: #14653b; border: 1px solid #9fd8b8; }
+.af-status.wait { background: #fff8e6; color: #8a5a00; border: 1px solid #f3d38a; }
+.af-status.bad { background: #fff4f1; color: #9b2c16; border: 1px solid #f3b4a8; }
+.af-status small { display: block; font-weight: 500; opacity: .9; }
+body.dark-mode .af-status.ok { background: rgba(22,163,74,.14); color: #86efac; border-color: rgba(134,239,172,.35); }
+body.dark-mode .af-status.wait { background: rgba(234,179,8,.12); color: #fde68a; border-color: rgba(253,230,138,.3); }
+body.dark-mode .af-status.bad { background: rgba(220,38,38,.14); color: #fca5a5; border-color: rgba(252,165,165,.3); }
+.af-fine { margin: 0; font-size: 13px; color: var(--text-secondary, #6b7280); line-height: 1.55; }
+@media (max-width: 560px) {
+  .af-card { padding: 18px; }
+  .af-hero h1 { font-size: 22px; }
+  .af-hero .st-btn { align-self: stretch; justify-content: center; }
+}
+
+/* admin payments */
+.ap-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ap-kpi { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border-color, #e5e7eb); background: var(--bg-secondary, #fff); }
+.ap-kpi small { display: block; font-size: 12px; color: var(--text-secondary, #6b7280); font-weight: 600; }
+.ap-kpi b { display: block; font-size: 24px; margin-top: 2px; }
+.ap-kpi em { font-style: normal; font-size: 12px; color: var(--text-secondary, #6b7280); }
+.ap-off { padding: 12px 14px; border-radius: 12px; background: #fff8e6; color: #8a5a00; border: 1px solid #f3d38a; font-size: 14px; line-height: 1.5; }
+.ap-status { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.ap-status.success { background: #effaf3; color: #14653b; }
+.ap-status.pending { background: #fff8e6; color: #8a5a00; }
+.ap-status.failed { background: #fff4f1; color: #9b2c16; }
+@media (max-width: 760px) { .ap-kpis { grid-template-columns: 1fr 1fr; } }

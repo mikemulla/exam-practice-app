@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Shell, Svg, Stack, Meter, UsmleLoader } from "./common";
 import { uapi, errText, useLoad, ICONS, clock, day, tone, plural } from "./usmleKit";
+import AdSlot from "../../components/AdSlot";
 
 // ---------- Hub ----------
 export function UsmleHubPage() {
@@ -58,6 +59,7 @@ export function UsmleHubPage() {
         <Tile icon={ICONS.book} title="Notebook" note="Your notes and saved explanations, searchable" badge={data.notebook ? `${data.notebook} saved` : null} badgeTone="blue" onClick={() => navigate("/usmle/notebook")} />
         <Tile icon={ICONS.users} title="Co-Block" note="Same block as your friends, then compare answers" badge={data.coToDo ? `${data.coToDo} to finish` : null} badgeTone="amber" onClick={() => navigate("/usmle/co")} />
       </div>
+      <AdSlot place="hub" />
     </Shell>
   );
 }
@@ -107,6 +109,7 @@ export function UsmleHistoryPage() {
         ))}
       </div>
       <p className="us-foot">Review opens every question with your answer, what other students chose, the explanation and the educational objective.</p>
+      <AdSlot place="hub" />
     </Shell>
   );
 }

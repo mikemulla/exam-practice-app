@@ -127,7 +127,7 @@ function PrivacyPolicyPage() {
           <article className="privacy-enter" style={S.card}>
             <span style={S.eyebrow}>Legal</span>
             <h1 style={S.title}>Privacy Policy</h1>
-            <p style={S.updated}>Last updated: 11 October 2026</p>
+            <p style={S.updated}>Last updated: 14 December 2026</p>
 
             <Section title="Information We Collect">
               We may collect information you provide when creating an account or
@@ -153,6 +153,10 @@ function PrivacyPolicyPage() {
               Ad serving is currently disabled on this site while it is prepared for review. The ownership-verification meta tag does not load advertising software. If advertising is enabled in future, third-party vendors, including Google, may use cookies to serve
               ads and measure ad performance. Google and its partners may use
               advertising cookies based on visits to this and other websites. You can manage or opt out of personalised Google advertising through <a href="https://myadcenter.google.com/">Google My Ad Center</a>. Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>. Other participating advertising providers offer choices through <a href="https://optout.aboutads.info/">YourAdChoices</a>.
+            </Section>
+
+            <Section title="Help chat">
+              Logged-in students can use the help chat. Messages are stored with your account so the Bambo team can read the conversation and reply. Bo, Bambo's AI assistant, answers first: while Bo does, the text of your recent chat messages and your first name are sent to OpenAI to write the reply. Your email, password and test answers are not sent. A member of the Bambo team may read the chat and reply. Do not share passwords, card details or patient information in the chat.
             </Section>
 
             <Section title="Contact messages and service providers">Messages sent through the contact form include the details you enter. They are passed to our email delivery provider and support inbox so Bambo can respond. Do not include patient records, passwords or other sensitive medical information. Hosting, database and email providers process information needed to operate the service.</Section>

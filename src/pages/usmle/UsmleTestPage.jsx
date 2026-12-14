@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Svg, Ring, Meter, Shell, LabPanel, Calculator, Stem, DataTable, UsmleLoader } from "./common";
 import { uapi, errText, useLabs, useLabIndex, clock, LETTERS, ICONS, tone, plural, keyFindings, fmtValue } from "./usmleKit";
+import AdSlot from "../../components/AdSlot";
 
 const STEP_NAME = { step1: "Step 1", step2ck: "Step 2 CK" };
 const isAnswered = (it) => it.answer !== null && it.answer !== undefined;
@@ -663,6 +664,7 @@ function Summary({ test, onReview, navigate, setTest }) {
         )}
         <button type="button" className="us-btn primary" onClick={() => navigate(`/usmle/create?mode=${test.mode}`)}>New {test.mode} block</button>
       </div>
+      <AdSlot place="results" />
     </Shell>
   );
 }

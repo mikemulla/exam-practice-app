@@ -7,6 +7,7 @@ import { whatsappHref } from "../lib/invites";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 import "../styles/clerking.css";
+import AdSlot from "../components/AdSlot";
 
 const U = { _tokenType: "user" };
 const SECTION_LABEL = { history: "History", examination: "Examination", summary: "Summary", differentials: "Differentials", investigations: "Investigations", management: "Management" };
@@ -387,6 +388,7 @@ function Result({ s, setS }) {
         <a className="st-btn st-btn-lg ck-share" href={whatsappHref(share)} target="_blank" rel="noopener noreferrer">Share verdict</a>
         <button type="button" className="st-btn st-btn-lg" onClick={() => navigate("/clerking")}>Try another case</button>
       </div>
+      <AdSlot place="results" />
       <button type="button" className="st-btn st-btn-text" onClick={() => navigate("/user-dashboard")}>Back to dashboard</button>
     </main>
   );

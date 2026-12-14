@@ -66,7 +66,7 @@ export const pctText = (n) => (n == null ? "—" : `${n}%`);
 export const num = (n) => (n == null ? "—" : Number(n).toLocaleString("en-GB"));
 
 // Sidebar badge counts, shared across admin pages and refreshed at most once a minute.
-export const badgeCache = { at: 0, value: { reports: 0, requests: 0, usmle: 0 } };
+export const badgeCache = { at: 0, value: { reports: 0, requests: 0, usmle: 0, support: 0 } };
 export function refreshAdminBadges() {
   badgeCache.at = 0;
 }

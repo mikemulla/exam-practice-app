@@ -6,6 +6,7 @@ import { readUserInfo } from "../lib/userInfo";
 import { ReminderSetting } from "../components/DailyReminder";
 import "../styles/dashboard.css";
 import "../styles/student.css";
+import { ADS, naira, useAdStatus } from "../lib/ads";
 
 const OPTS = { _tokenType: "user" };
 const UNDO_DAYS = 7;
@@ -129,6 +130,8 @@ export default function SettingsPage() {
           )}
         </section>
 
+        <AdFreeRow onOpen={() => navigate("/ad-free")} />
+
         <section className="st-panel" aria-labelledby="em">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <div>
@@ -146,5 +149,25 @@ export default function SettingsPage() {
         <div><button type="button" className="st-btn st-btn-text" onClick={() => navigate("/user-dashboard")}>← Back to dashboard</button></div>
       </main>
     </div>
+  );
+}
+
+// Ads: show whether this student has paid to remove them.
+function AdFreeRow({ onOpen }) {
+  const s = useAdStatus();
+  if (!ADS.on) return null;
+  const until = s.adFreeUntil ? new Date(s.adFreeUntil).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
+  return (
+    <section className="st-panel" aria-labelledby="ads">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <h2 id="ads" className="db-h2" style={{ margin: 0 }}>Ads</h2>
+          <p className="db-small" style={{ margin: "4px 0 0" }}>
+            {s.adFree ? `You're ad-free until ${until}.` : `Remove ads for ${s.periodDays} days for ${naira(s.priceNaira)}. No auto-renew.`}
+          </p>
+        </div>
+        <button type="button" className={s.adFree ? "st-btn st-btn-outline" : "st-btn"} onClick={onOpen}>{s.adFree ? "Add more days" : "Remove ads"}</button>
+      </div>
+    </section>
   );
 }

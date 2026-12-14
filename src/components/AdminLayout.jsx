@@ -19,6 +19,8 @@ const I = {
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
   gift: "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7M7.5 8a2.5 2.5 0 010-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 010 5",
   usmle: "M9 3h6M10 3v6L4 19a1 1 0 00.9 1.5h14.2A1 1 0 0020 19l-6-10V3M7.5 14h9",
+  cash: "M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6zM6 9v.01M18 15v.01",
+  chat: "M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12zM8.5 12h.01M12 12h.01M15.5 12h.01",
 };
 const Icon = ({ d }) => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -30,6 +32,8 @@ const NAV = [
   { to: "/admin-users", label: "Students", icon: I.users },
   { to: "/admin-leaderboard", label: "Leaderboard", icon: I.trophy },
   { to: "/admin-growth", label: "Invites & challenges", icon: I.gift },
+  { to: "/admin-payments", label: "Payments", icon: I.cash },
+  { to: "/admin-support", label: "Support chats", icon: I.chat, badge: "support" },
   { to: "/admin-requests", label: "Subject requests", icon: I.inbox, badge: "requests" },
   { head: "Content" },
   { to: "/admin-courses", label: "Courses & subjects", icon: I.book },
@@ -57,11 +61,13 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
       api.get("/api/reports/admin?status=open", ADMIN),
       api.get("/api/requests?status=pending&limit=1", ADMIN),
       api.get("/api/usmle/admin/reports?status=open", ADMIN),
-    ]).then(([rep, req, us]) => {
+      api.get("/api/support/admin/summary", ADMIN),
+    ]).then(([rep, req, us, sup]) => {
       const value = {
         reports: rep.status === "fulfilled" ? Number(rep.value.data?.openCount || 0) : 0,
         requests: req.status === "fulfilled" ? Number(req.value.data?.total || 0) : 0,
         usmle: us.status === "fulfilled" ? Number(us.value.data?.counts?.open || 0) : 0,
+        support: sup.status === "fulfilled" ? Number(sup.value.data?.needsYou || 0) : 0,
       };
       badgeCache.at = Date.now();
       badgeCache.value = value;

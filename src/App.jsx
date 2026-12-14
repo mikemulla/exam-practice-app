@@ -53,11 +53,15 @@ import ChallengePage from "./pages/ChallengePage";
 
 // three.js is large, so the 3D viewers are only downloaded when someone opens them.
 import { AnatomyNotesIndex, AnatomyNotesRegion } from "./anatomy/AnatomyNotesPage";
+import SupportChat from "./components/SupportChat"; // floating help chat on student pages
 const AnatomyLibraryPage = lazy(() => import("./anatomy/AnatomyLibraryPage"));
 const RegionViewer = lazy(() => import("./anatomy/RegionViewer"));
 const AnatomyViewer = lazy(() => import("./anatomy/AnatomyViewer")); // fetal development viewer
 const UsmleApp = lazy(() => import("./pages/usmle/UsmleApp")); // Clinical ▾ → USMLE preparation
 const AdminUsmlePage = lazy(() => import("./pages/AdminUsmlePage")); // Admin → USMLE preparation
+const AdFreePage = lazy(() => import("./pages/AdFreePage")); // ₦1,000 for 30 days without ads
+const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage")); // Admin → Payments
+const AdminSupportPage = lazy(() => import("./pages/AdminSupportPage")); // Admin → Support chats
 
 export function AppRoutes() {
   return (
@@ -104,6 +108,16 @@ export function AppRoutes() {
           element={
             <ProtectedUserRoute>
               <SettingsPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/ad-free"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader message="Opening" />}>
+                <AdFreePage />
+              </Suspense>
             </ProtectedUserRoute>
           }
         />
@@ -315,6 +329,26 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/admin-support"
+          element={
+            <ProtectedAdminRoute>
+              <Suspense fallback={<BamboLoader message="Opening chats" />}>
+                <AdminSupportPage />
+              </Suspense>
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin-payments"
+          element={
+            <ProtectedAdminRoute>
+              <Suspense fallback={<BamboLoader message="Opening payments" />}>
+                <AdminPaymentsPage />
+              </Suspense>
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
           path="/admin-reports"
           element={
             <ProtectedAdminRoute>
@@ -368,6 +402,7 @@ export function AppRoutes() {
         <Route path="/network-error" element={<NetworkErrorPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      <SupportChat />
     </>
   );
 }

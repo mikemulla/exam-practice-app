@@ -10,6 +10,7 @@ import MistakeTutor from "../components/MistakeTutor";
 import UiIcon from "../components/UiIcon";
 import "../styles/dashboard.css";
 import "../styles/student.css";
+import AdSlot from "../components/AdSlot";
 
 /* ── helpers ─────────────────────────────────────────── */
 
@@ -779,6 +780,7 @@ function SubjectTestPage() {
             </button>
             <button type="button" className="st-btn st-btn-text st-btn-lg" onClick={backToTopics}>Back to topics</button>
           </section>
+          <AdSlot place="results" />
         </main>
       </div>
     );

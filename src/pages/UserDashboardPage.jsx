@@ -8,6 +8,7 @@ import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
 import { ReminderDailyModal } from "../components/DailyReminder";
 import InviteCard from "../components/InviteCard";
+import AdSlot from "../components/AdSlot";
 import { consultantPhoto } from "../lib/consultants";
 import "../styles/student.css";
 import "../styles/dashboard.css";
@@ -637,6 +638,8 @@ export default function UserDashboardPage() {
                 )}
               </div>
             </section>
+
+            <AdSlot place="dashboard" />
 
             <InviteCard blocked={tourOpen || Boolean(badgePopup)} onData={setInvites} />
           </>

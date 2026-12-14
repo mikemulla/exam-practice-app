@@ -7,6 +7,7 @@ import { consultantPhoto } from "../lib/consultants";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 import "../styles/clerking.css";
+import AdSlot from "../components/AdSlot";
 
 const LANGS = [["english", "English"], ["pidgin", "Pidgin"], ["mixed", "Mixed"]];
 const MODES = [
@@ -148,6 +149,7 @@ export default function ClerkingPage() {
             </section>
           </>
         )}
+        <AdSlot place="hub" />
       </main>
 
       {brief && (
