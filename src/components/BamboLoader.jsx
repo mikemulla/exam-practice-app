@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "../styles/loader.css";
+
+let activeFullLoaders = 0;
 
 const TIPS = [
   "Tip: flag a question you're unsure about and come back to it before you submit.",
@@ -18,6 +20,16 @@ export default function BamboLoader({
   const [shownTip] = useState(
     () => tip || TIPS[Math.floor(Math.random() * TIPS.length)],
   );
+
+  useEffect(() => {
+    if (inline || typeof document === "undefined") return undefined;
+    activeFullLoaders += 1;
+    document.body.classList.add("bambo-loading");
+    return () => {
+      activeFullLoaders = Math.max(0, activeFullLoaders - 1);
+      if (activeFullLoaders === 0) document.body.classList.remove("bambo-loading");
+    };
+  }, [inline]);
 
   return (
     <div

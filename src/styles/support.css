@@ -1,8 +1,10 @@
 /* Floating Dr. Bo help & study guide. Responsive across phones, tablets, desktop & dark mode. */
-.sc { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 90; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
+.sc { position: fixed; right: 24px; bottom: calc(44px + env(safe-area-inset-bottom)); z-index: 90; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; transition: opacity .18s ease; }
 .sc button, .sc textarea { font-family: inherit; }
 .sc > * { pointer-events: auto; }
-.sc.sc-lift { bottom: calc(92px + env(safe-area-inset-bottom)); }
+.sc.sc-lift { bottom: calc(116px + env(safe-area-inset-bottom)); }
+body.bambo-loading .sc, body:has(.bl-screen:not(.bl-inline)) .sc { opacity: 0; visibility: hidden; pointer-events: none; }
+body.bambo-loading .sc > *, body:has(.bl-screen:not(.bl-inline)) .sc > * { pointer-events: none; }
 
 .sc-fab { position: relative; width: 60px; height: 60px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: #fff; background: #0f2747; box-shadow: 0 12px 26px -6px rgba(15, 39, 71, .42), 0 0 0 3px rgba(255,255,255,.92); transition: transform .15s ease; }
 .sc-fab:hover { transform: translateY(-2px); }
@@ -27,7 +29,7 @@ button.sc-hint-text { border: 0; background: none; padding: 0; color: inherit; f
 .sc-hint-x:hover { background: rgba(15, 23, 42, .06); }
 
 /* Chat Panel */
-.sc-panel { width: min(392px, calc(100vw - 36px)); height: min(620px, calc(100dvh - 116px)); display: flex; flex-direction: column; background: var(--bg-secondary, #fff); color: var(--text-primary, #0f172a); border: 1px solid var(--border-color, #cbd5e1); border-radius: 22px; box-shadow: 0 24px 56px -14px rgba(15, 39, 71, .28); overflow: hidden; animation: scIn .18s ease; }
+.sc-panel { width: min(392px, calc(100vw - 36px)); height: min(600px, calc(100dvh - 140px)); display: flex; flex-direction: column; background: var(--bg-secondary, #fff); color: var(--text-primary, #0f172a); border: 1px solid var(--border-color, #cbd5e1); border-radius: 22px; box-shadow: 0 24px 56px -14px rgba(15, 39, 71, .28); overflow: hidden; animation: scIn .18s ease; }
 @keyframes scIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
 .sc-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; background: #0f2747; color: #fff; }
@@ -140,12 +142,12 @@ body.dark-mode .sc-human-pill { background: rgba(56, 189, 248, .15); color: #93c
 body.dark-mode .sc-handoff { background: rgba(30, 58, 138, .3); border-color: rgba(147, 197, 253, .35); }
 body.dark-mode .sc-hint-cta { background: #2f7fd1; }
 
-/* Phones: full-height keyboard-safe sheet */
+/* Phones: lifted cleanly into thumb zone above bottom bars; opens as full-height keyboard-safe sheet */
 @media (max-width: 560px) {
-  .sc { right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); }
-  .sc.sc-lift { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .sc { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .sc.sc-lift { bottom: calc(120px + env(safe-area-inset-bottom)); }
   .sc-fab { width: 56px; height: 56px; }
-  .sc-hint { max-width: calc(100vw - 24px); }
+  .sc-hint { max-width: calc(100vw - 32px); }
   .sc-panel { position: fixed; left: 0; right: 0; top: 0; width: auto; height: var(--sc-vh, 100dvh); border-radius: 0; border: 0; }
   .sc-panel ~ .sc-fab { display: none; }
   .sc-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
