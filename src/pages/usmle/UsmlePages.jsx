@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Shell, Svg, Stack, Meter, UsmleLoader } from "./common";
 import { uapi, errText, useLoad, ICONS, clock, day, tone, plural } from "./usmleKit";
 import AdSlot from "../../components/AdSlot";
+import "../../styles/usmle-reading.css";
 
 // ---------- Hub ----------
 export function UsmleHubPage() {
@@ -48,6 +49,17 @@ export function UsmleHubPage() {
           <span className="us-resume-icon"><Svg d={ICONS.play} size={16} /></span>
           <span className="us-grow"><small>Resume · {data.resume.mode} mode</small><b>{data.resume.label} · Q{data.resume.current + 1} of {data.resume.total}</b></span>
           <span className="us-link">Continue <Svg d={ICONS.right} size={14} /></span>
+        </button>
+      )}
+
+      {data.reading && (
+        <button type="button" className="us-resume rd-hubcard" onClick={() => navigate(data.reading.resume ? `/usmle/read/${data.reading.resume.id}${data.reading.resume.last ? `#sec-${data.reading.resume.last}` : ""}` : "/usmle/read")}>
+          <span className="us-resume-icon"><Svg d={ICONS.text} size={16} /></span>
+          <span className="us-grow">
+            <small>{data.reading.resume ? "Continue reading" : "Read by system"}</small>
+            <b>{data.reading.resume ? `${data.reading.resume.name} · ${data.reading.resume.done} of ${data.reading.resume.sections} sections` : `${plural(data.reading.systems, "system")}, each from anatomy to drugs`}</b>
+          </span>
+          <span className="us-link">{data.reading.resume ? "Continue" : "Start"} <Svg d={ICONS.right} size={14} /></span>
         </button>
       )}
 

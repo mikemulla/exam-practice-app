@@ -5,6 +5,7 @@ import { UsmleHubPage, UsmleHistoryPage, UsmlePerformancePage } from "./UsmlePag
 import { UsmleFlashcardsPage, UsmleCardReviewPage, UsmleAssessmentPage, UsmleReportPage } from "./UsmleStudyPages";
 import UsmleNotebookPage from "./UsmleNotebookPage";
 import { UsmleCoListPage, UsmleCoBlockPage } from "./UsmleCoBlockPage";
+import { UsmleReadingListPage, UsmleReadingPage } from "./UsmleReadingPages";
 import NotFoundPage from "../NotFoundPage";
 import { useVisibleViewport } from "./usmleKit";
 import "../../styles/dashboard.css";
@@ -27,9 +28,17 @@ export default function UsmleApp() {
       <Route path="notebook" element={<UsmleNotebookPage />} />
       <Route path="co" element={<UsmleCoListPage />} />
       <Route path="co/:code" element={<UsmleCoBlockPage />} />
+      <Route path="read" element={<UsmleReadingListPage />} />
+      <Route path="read/:system" element={<ReadPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
+}
+
+// A fresh page for each system, so "Next system" starts at the top with nothing left over.
+function ReadPage() {
+  const { system } = useParams();
+  return <UsmleReadingPage key={system} />;
 }
 
 // A fresh page for each block, so moving to a twin question and back starts clean.

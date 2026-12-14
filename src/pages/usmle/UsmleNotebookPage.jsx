@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Shell, Svg, DataTable, UsmleLoader } from "./common";
 import { uapi, errText, ICONS, day, plural } from "./usmleKit";
+import "../../styles/usmle-reading.css";
 
-const TYPES = [["all", "All"], ["notes", "Notes"], ["tables", "Tables"], ["objectives", "Objectives"]];
+const TYPES = [["all", "All"], ["notes", "Notes"], ["highlights", "Highlights"], ["tables", "Tables"], ["objectives", "Objectives"]];
 
-// My notebook: every note written in a block, and every explanation table or objective saved,
+// My notebook: every note written in a block, every explanation table or objective saved, and
+// passages highlighted in Read by system (one entry for each section),
 // searchable and filterable by system, with a clean printout (Save as PDF).
 export default function UsmleNotebookPage() {
   const navigate = useNavigate();
@@ -46,6 +48,13 @@ export default function UsmleNotebookPage() {
   const unsave = async (e, field) => {
     try { await uapi.put(`/notebook/${e.qid}`, { [field]: false }); setVersion((v) => v + 1); }
     catch (err) { flash(errText(err)); }
+  };
+  const unhighlight = async (e, ids) => {
+    try {
+      for (const id of ids) await uapi.del(`/reading/${e.system}/highlights/${id}`);
+      setVersion((v) => v + 1);
+      flash(ids.length > 1 ? "Highlights removed" : "Highlight removed");
+    } catch (err) { flash(errText(err)); }
   };
   const addCard = async (e) => {
     try { const r = await uapi.post("/cards", { questionIds: [e.qid] }); flash(r.added ? "Added to your flashcards" : "Already in your flashcards"); }
@@ -88,7 +97,7 @@ export default function UsmleNotebookPage() {
               ))}
             </nav>
           )}
-          <p className="us-nb-tip"><b>Tip:</b> anything you type in Notes during a block, or save from an explanation, appears here.</p>
+          <p className="us-nb-tip"><b>Tip:</b> anything you type in Notes during a block, save from an explanation, or highlight in Read by system appears here.</p>
         </aside>
 
         <section className="us-nb-main">
@@ -103,11 +112,31 @@ export default function UsmleNotebookPage() {
           {msg && <p className="us-ok-note us-noprint" role="status">{msg}</p>}
           {!data.entries.length && (
             <div className="us-empty">
-              <p>{data.total ? "Nothing matches. Try another word or system." : "Your notebook is empty. Write a note during a block, or save an explanation's table or objective, and it shows up here."}</p>
+              <p>{data.total ? "Nothing matches. Try another word or system." : "Your notebook is empty. Write a note during a block, save an explanation's table or objective, or highlight a passage in Read by system, and it shows up here."}</p>
               {!data.total && <button type="button" className="us-btn primary us-noprint" onClick={() => navigate("/usmle/create")}>Create a test block</button>}
             </div>
           )}
-          {data.entries.map((e) => (
+          {data.entries.map((e) => e.reading ? (
+            <article key={e.rid} className="us-nb-entry">
+              <div className="us-nb-meta">
+                <span className="us-chip blue">{e.systemName} · {e.topicName}</span>
+                <span className="us-chip note">Highlights</span>
+                <small className="us-muted">Read by system · {day(e.updatedAt)}</small>
+                <span className="us-grow" />
+                {e.open && (
+                  <span className="us-nb-actions us-noprint">
+                    <button type="button" className="us-pill-btn" onClick={() => navigate(`/usmle/read/${e.open.system}#sec-${e.open.section}`)}>Open in reading <Svg d={ICONS.right} size={12} /></button>
+                  </span>
+                )}
+              </div>
+              <ul className="rd-nb-quotes">
+                {e.highlights.map((h) => (
+                  <li key={h.id}><q>{h.text}</q><button type="button" className="us-noprint" aria-label="Remove this highlight" onClick={() => unhighlight(e, [h.id])}><Svg d={ICONS.x} size={14} /></button></li>
+                ))}
+              </ul>
+              <button type="button" className="us-link small danger us-noprint" onClick={() => unhighlight(e, e.highlights.map((h) => h.id))}>Remove from notebook</button>
+            </article>
+          ) : (
             <article key={e.qid} className="us-nb-entry">
               <div className="us-nb-meta">
                 <span className="us-chip blue">{e.systemName} · {e.topicName}</span>
