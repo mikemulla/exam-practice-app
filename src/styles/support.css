@@ -3,8 +3,7 @@
 .sc button, .sc textarea { font-family: inherit; }
 .sc > * { pointer-events: auto; }
 .sc.sc-lift { bottom: calc(116px + env(safe-area-inset-bottom)); }
-body.bambo-loading .sc, body:has(.bl-screen:not(.bl-inline)) .sc { opacity: 0; visibility: hidden; pointer-events: none; }
-body.bambo-loading .sc > *, body:has(.bl-screen:not(.bl-inline)) .sc > * { pointer-events: none; }
+body.bambo-loading .sc, body:has(.bl-screen:not(.bl-inline)) .sc { display: none !important; }
 
 .sc-fab { position: relative; width: 60px; height: 60px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: #fff; background: #0f2747; box-shadow: 0 12px 26px -6px rgba(15, 39, 71, .42), 0 0 0 3px rgba(255,255,255,.92); transition: transform .15s ease; }
 .sc-fab:hover { transform: translateY(-2px); }
@@ -142,13 +141,28 @@ body.dark-mode .sc-human-pill { background: rgba(56, 189, 248, .15); color: #93c
 body.dark-mode .sc-handoff { background: rgba(30, 58, 138, .3); border-color: rgba(147, 197, 253, .35); }
 body.dark-mode .sc-hint-cta { background: #2f7fd1; }
 
-/* Phones: lifted cleanly into thumb zone above bottom bars; opens as full-height keyboard-safe sheet */
-@media (max-width: 560px) {
-  .sc { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); }
-  .sc.sc-lift { bottom: calc(120px + env(safe-area-inset-bottom)); }
+/* Phones & small tablets: lifted cleanly into thumb zone; opens as true edge-to-edge full-page sheet */
+@media (max-width: 768px) {
+  .sc { right: 16px; bottom: calc(74px + max(16px, env(safe-area-inset-bottom))); }
+  .sc.sc-lift { bottom: calc(120px + max(16px, env(safe-area-inset-bottom))); }
+  .sc.sc-open { inset: 0; right: 0; bottom: 0; z-index: 1100; }
   .sc-fab { width: 56px; height: 56px; }
   .sc-hint { max-width: calc(100vw - 32px); }
-  .sc-panel { position: fixed; left: 0; right: 0; top: 0; width: auto; height: var(--sc-vh, 100dvh); border-radius: 0; border: 0; }
+  .sc-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--sc-top, 0px);
+    width: 100%;
+    max-width: none;
+    height: var(--sc-vh, 100dvh);
+    max-height: none;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    animation: none;
+    transform: none;
+  }
   .sc-panel ~ .sc-fab { display: none; }
   .sc-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }

@@ -277,12 +277,38 @@ function ChatWidget({ lift, pathname }) {
   }, [count, sending, open, showQuick]);
 
   useEffect(() => {
-    if (!open || !window.visualViewport) return undefined;
+    if (!open) return undefined;
+    const isMobile = () => window.innerWidth <= 768;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOv = html.style.overflow;
+    const prevBodyOv = body.style.overflow;
+    if (isMobile()) {
+      html.style.overflow = "hidden";
+      body.style.overflow = "hidden";
+    }
     const vv = window.visualViewport;
-    const fit = () => document.documentElement.style.setProperty("--sc-vh", `${vv.height}px`);
-    fit();
-    vv.addEventListener("resize", fit);
-    return () => { vv.removeEventListener("resize", fit); document.documentElement.style.removeProperty("--sc-vh"); };
+    const fit = () => {
+      if (!vv) return;
+      html.style.setProperty("--sc-vh", `${vv.height}px`);
+      html.style.setProperty("--sc-top", `${Math.max(0, vv.offsetTop)}px`);
+      if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+    };
+    if (vv) {
+      fit();
+      vv.addEventListener("resize", fit);
+      vv.addEventListener("scroll", fit);
+    }
+    return () => {
+      html.style.overflow = prevHtmlOv;
+      body.style.overflow = prevBodyOv;
+      if (vv) {
+        vv.removeEventListener("resize", fit);
+        vv.removeEventListener("scroll", fit);
+      }
+      html.style.removeProperty("--sc-vh");
+      html.style.removeProperty("--sc-top");
+    };
   }, [open]);
 
   useEffect(() => {
@@ -354,7 +380,7 @@ function ChatWidget({ lift, pathname }) {
   const lastAiId = [...messages].reverse().find((m) => m.from === "ai")?.id || "";
 
   return (
-    <div className={`sc${lift ? " sc-lift" : ""}`}>
+    <div className={`sc${lift ? " sc-lift" : ""}${open ? " sc-open" : ""}`}>
       {open && (
         <section className="sc-panel" role="dialog" aria-modal="false" aria-label="Dr. Bo, Bambo's study guide and help chat">
           <header className="sc-head">
