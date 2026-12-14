@@ -281,18 +281,35 @@ function ChatWidget({ lift, pathname }) {
     const isMobile = () => window.innerWidth <= 768;
     const html = document.documentElement;
     const body = document.body;
-    const prevHtmlOv = html.style.overflow;
-    const prevBodyOv = body.style.overflow;
-    if (isMobile()) {
+    const savedY = window.scrollY || window.pageYOffset || 0;
+    const prev = {
+      htmlOv: html.style.overflow,
+      bodyOv: body.style.overflow,
+      bodyPos: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyW: body.style.width,
+    };
+    const locked = isMobile();
+    if (locked) {
       html.style.overflow = "hidden";
       body.style.overflow = "hidden";
+      body.style.position = "fixed";
+      body.style.top = `-${savedY}px`;
+      body.style.left = "0";
+      body.style.right = "0";
+      body.style.width = "100%";
     }
     const vv = window.visualViewport;
     const fit = () => {
       if (!vv) return;
-      html.style.setProperty("--sc-vh", `${vv.height}px`);
-      html.style.setProperty("--sc-top", `${Math.max(0, vv.offsetTop)}px`);
-      if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+      if (locked && window.scrollY !== 0) window.scrollTo(0, 0);
+      html.style.setProperty("--sc-vh", `${Math.round(vv.height)}px`);
+      html.style.setProperty("--sc-top", `${Math.max(0, Math.round(vv.offsetTop))}px`);
+      requestAnimationFrame(() => {
+        if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+      });
     };
     if (vv) {
       fit();
@@ -300,8 +317,14 @@ function ChatWidget({ lift, pathname }) {
       vv.addEventListener("scroll", fit);
     }
     return () => {
-      html.style.overflow = prevHtmlOv;
-      body.style.overflow = prevBodyOv;
+      html.style.overflow = prev.htmlOv;
+      body.style.overflow = prev.bodyOv;
+      body.style.position = prev.bodyPos;
+      body.style.top = prev.bodyTop;
+      body.style.left = prev.bodyLeft;
+      body.style.right = prev.bodyRight;
+      body.style.width = prev.bodyW;
+      if (locked) window.scrollTo(0, savedY);
       if (vv) {
         vv.removeEventListener("resize", fit);
         vv.removeEventListener("scroll", fit);
@@ -315,8 +338,8 @@ function ChatWidget({ lift, pathname }) {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
-    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 150);
-    return () => { window.removeEventListener("keydown", onKey); clearTimeout(t); };
+    const t = window.innerWidth > 768 ? setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 150) : null;
+    return () => { window.removeEventListener("keydown", onKey); if (t) clearTimeout(t); };
   }, [open]);
 
   const go = (to) => {

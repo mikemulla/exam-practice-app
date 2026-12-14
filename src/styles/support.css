@@ -162,6 +162,7 @@ body.dark-mode .sc-hint-cta { background: #2f7fd1; }
     box-shadow: none;
     animation: none;
     transform: none;
+    overscroll-behavior: none;
   }
   .sc-panel ~ .sc-fab { display: none; }
   .sc-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
