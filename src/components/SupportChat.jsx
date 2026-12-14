@@ -52,6 +52,7 @@ const errText = (e, f) => e?.response?.data?.message || e?.data?.message || f;
 const isHandoff = (m) => m.from === "system" && /^I.ve passed your chat to the Bambo team/.test(m.text);
 
 function pageLabelOf(pathname) {
+  if (pathname.startsWith("/usmle/read")) return "Read by System";
   if (pathname.startsWith("/usmle")) return "USMLE Preparation";
   if (pathname.startsWith("/clerking")) return "Clerk a Patient";
   if (pathname.startsWith("/anatomy")) return "3D Anatomy";
