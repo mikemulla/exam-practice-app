@@ -85,14 +85,17 @@ function ChatWidget({ lift, pathname }) {
   useEffect(() => {
     const timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    // Wait while a full-screen loading page (Bo is hidden then) or the welcome tour is showing.
+    const loading = () => Boolean(document.querySelector(".bl-screen:not(.bl-inline), .ob-scrim"));
+    const whenLoaded = (fn, ms) => later(function go() { if (loading()) later(go, 1500); else fn(); }, ms);
     let firstVisit = false;
     try { firstVisit = !localStorage.getItem("bamboChatHint"); } catch { /* private mode */ }
     if (firstVisit) {
-      later(() => {
+      whenLoaded(() => {
         try { localStorage.setItem("bamboChatHint", "1"); } catch { /* private mode */ }
         setBubble({ kind: "hint", text: "Questions? Ask Bo.", pose: "wave", chat: true });
+        later(() => setBubble((b) => (b?.kind === "hint" ? null : b)), 8500);
       }, 2500);
-      later(() => setBubble((b) => (b?.kind === "hint" ? null : b)), 11000);
       try { sessionStorage.setItem(CHEER_KEY, "1"); } catch { /* private mode */ }
       return () => timers.forEach(clearTimeout);
     }
@@ -100,7 +103,7 @@ function ChatWidget({ lift, pathname }) {
     let shownThisVisit = false;
     try { shownThisVisit = Boolean(sessionStorage.getItem(CHEER_KEY)); } catch { /* private mode */ }
     if (shownThisVisit) return undefined;
-    later(() => {
+    whenLoaded(() => {
       if (openRef.current || document.visibilityState !== "visible") return;
       const s = readCheer();
       const day = today();
