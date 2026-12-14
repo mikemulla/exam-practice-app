@@ -1,8 +1,5 @@
-// Short encouraging messages from Bo, shown now and then above the chat button.
-// Edit freely: {name} becomes the student's first name (lines with {name} are skipped if it's unknown).
-// pose: "cheer" (arms up), "wave", "explain" (pointing), "think". chat: true opens the chat when tapped.
-// when: "any", "morning" (5–11), "afternoon" (12–16), "evening" (17–21), "late" (22–4),
-//       "monday", "friday", "weekend".
+// Short encouraging messages & event-driven study nudges from Dr. Bo.
+// pose: "cheer" (arms up), "wave", "explain" (pointing), "think".
 export const CHEERS = [
   { id: "a1", when: "any", pose: "cheer", text: "Small steps add up. One topic today is still progress." },
   { id: "a2", when: "any", pose: "explain", text: "Every question you miss now is one you won't miss in the exam." },
@@ -12,7 +9,7 @@ export const CHEERS = [
   { id: "a6", when: "any", pose: "cheer", text: "Your future patients are lucky you're putting in the work." },
   { id: "a7", when: "any", pose: "wave", text: "Take a breath. You know more than you think." },
   { id: "a8", when: "any", pose: "explain", text: "Ten focused questions beat an hour of worrying." },
-  { id: "a9", when: "any", pose: "explain", text: "Your mistakes are notes for next time. Your Review page has them waiting." },
+  { id: "a9", when: "any", pose: "explain", text: "Your mistakes are notes for next time. Your Review page has them waiting.", ctaLabel: "Open Review", to: "/mistakes" },
   { id: "a10", when: "any", pose: "cheer", text: "A little every day goes further than one big cram." },
   { id: "a11", when: "any", pose: "think", text: "Hard topic? Break it into small pieces. You've got this." },
   { id: "a12", when: "any", pose: "wave", text: "Studying is hard work. Drink some water and stretch a little." },
@@ -31,7 +28,7 @@ export const CHEERS = [
   { id: "m1", when: "morning", pose: "wave", text: "Good morning, {name}! A fresh mind is perfect for a tough topic." },
   { id: "m2", when: "morning", pose: "cheer", text: "Morning study session? Your brain is ready for it." },
   { id: "m3", when: "morning", pose: "wave", text: "Rise and revise! Even 15 minutes counts." },
-  { id: "n1", when: "afternoon", pose: "explain", text: "Afternoon slump? A quick 10-question test can wake you up." },
+  { id: "n1", when: "afternoon", pose: "explain", text: "Afternoon slump? A quick 10-question test can wake you up.", ctaLabel: "Pick a topic", to: "/user" },
   { id: "n2", when: "afternoon", pose: "cheer", text: "Halfway through the day, and still learning. Nice work." },
   { id: "e1", when: "evening", pose: "wave", text: "Good evening, {name}. A short review before bed helps memory." },
   { id: "e2", when: "evening", pose: "think", text: "Wind down with a few questions, then rest well." },
@@ -50,8 +47,6 @@ export function timeSlot(hour) {
   return "evening";
 }
 
-// Pick one message for now. Late at night only rest messages are used.
-// Half the time a message for the time of day or day of the week is preferred.
 export function pickCheer(now = new Date(), name = "", recent = [], random = Math.random) {
   const slot = timeSlot(now.getHours());
   const day = now.getDay();
@@ -69,4 +64,53 @@ export function pickCheer(now = new Date(), name = "", recent = [], random = Mat
   if (!list.length) return null;
   const c = list[Math.floor(random() * list.length)];
   return { ...c, text: c.text.replaceAll("{name}", name) };
+}
+
+// Smart event-driven nudge: prioritizes actionable study triggers (paused USMLE block,
+// newly live requested topic, evening streak saver) before falling back to a general cheer.
+export function pickSmartNudge({ ctx = null, now = new Date(), name = "", recent = [], studyOnly = false, pathname = "" } = {}) {
+  const hour = now.getHours();
+  const slot = timeSlot(hour);
+
+  // 1. Paused USMLE block (when not already inside USMLE test runner)
+  if (ctx?.pausedUsmle && !pathname.startsWith("/usmle/test/") && !recent.includes(`paused:${ctx.pausedUsmle.id}`)) {
+    const left = Math.max(1, ctx.pausedUsmle.total - ctx.pausedUsmle.answered);
+    return {
+      id: `paused:${ctx.pausedUsmle.id}`,
+      kind: "study",
+      pose: "think",
+      text: `You paused ${ctx.pausedUsmle.label} at Q${ctx.pausedUsmle.answered + 1}/${ctx.pausedUsmle.total} — finish the last ${left}?`,
+      ctaLabel: `Resume Q${ctx.pausedUsmle.answered + 1}`,
+      to: `/usmle/test/${ctx.pausedUsmle.id}`,
+    };
+  }
+
+  // 2. Evening streak saver if they haven't practised yet today (18:00 - 21:59)
+  if (hour >= 18 && hour < 22 && ctx && ctx.testsToday === 0 && !recent.includes("study:streak-evening")) {
+    return {
+      id: "study:streak-evening",
+      kind: "study",
+      pose: "explain",
+      text: `${name ? `${name}, a` : "A"} quick 5-minute drill tonight keeps your study momentum alive.`,
+      ctaLabel: "Start quick review",
+      to: "/mistakes",
+    };
+  }
+
+  // 3. Recently reviewed (live) requested subject
+  const liveReq = Array.isArray(ctx?.requests) ? ctx.requests.find((r) => r.status === "reviewed") : null;
+  if (liveReq && !recent.includes(`req-live:${liveReq.topic}`)) {
+    return {
+      id: `req-live:${liveReq.topic}`,
+      kind: "study",
+      pose: "cheer",
+      text: `Good news — your requested topic “${liveReq.topic}” is live on Bambo!`,
+      ctaLabel: "Open Subjects",
+      to: "/user",
+    };
+  }
+
+  if (studyOnly && slot !== "late") return null;
+  const c = pickCheer(now, name, recent);
+  return c ? { ...c, kind: "cheer" } : null;
 }

@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Svg, Ring, Meter, Shell, LabPanel, Calculator, Stem, DataTable, UsmleLoader } from "./common";
 import { uapi, errText, useLabs, useLabIndex, clock, LETTERS, ICONS, tone, plural, keyFindings, fmtValue } from "./usmleKit";
 import AdSlot from "../../components/AdSlot";
+import MistakeTutor from "../../components/MistakeTutor";
 
 const STEP_NAME = { step1: "Step 1", step2ck: "Step 2 CK" };
 const isAnswered = (it) => it.answer !== null && it.answer !== undefined;
@@ -503,6 +504,15 @@ function Explanation({ item, labIndex, test, last, onNext, nextLabel, twin, onPr
           <li key={k}><b>{LETTERS[k]}. {o}{peer.pct ? ` (${peer.pct[k] || 0}%)` : ""}:</b> {r.explanation.wrong[k]}</li>
         ))}
       </ul>
+      {!r.correct && test?.id && item?.qid && (
+        <MistakeTutor
+          key={`${test.id}-${item.qid}`}
+          apiPath={`/api/usmle/tests/${test.id}/questions/${encodeURIComponent(item.qid)}/tutor`}
+          correctAnswer={item.options[r.correctIndex]}
+          myAnswer={item.answer != null ? item.options[item.answer] : null}
+          contextTag="USMLE Step 1"
+        />
+      )}
       <p className="us-report-line">
         {r.reported ? "You reported a problem with this question. Thanks, we'll check it." : <button type="button" className="us-link" onClick={onReport}>Something wrong with this question? Report a problem</button>}
       </p>

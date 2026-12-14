@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import api from "../lib/api";
-import UiIcon from "./UiIcon";
-import AiBot from "./AiBot";
+import boExplain from "../assets/bo/bo-explain.webp";
+import boMini from "../assets/bo/bo-avatar-64.webp";
+import "./MistakeTutor.css";
 
-// Results page: make it obvious there's an AI tutor waiting for the questions they missed.
+// Results page: invite the student to walk through missed questions with Dr. Bo.
 export default function AiTutorCard({ missed, onStart }) {
   const [left, setLeft] = useState(null);
   useEffect(() => {
@@ -13,22 +14,34 @@ export default function AiTutorCard({ missed, onStart }) {
       .catch(() => {});
     return () => { live = false; };
   }, []);
+
   return (
-    <section className="ai-card" aria-label="AI tutor">
-      <div className="ai-card-head">
-        <AiBot size={58} calling />
-        <div>
-          <span className="ai-badge"><UiIcon name="sparkles" size={12} stroke={2.4} /> AI chat</span>
-          <h2>Talk through your {missed === 1 ? "mistake" : `${missed} mistakes`} with AI</h2>
+    <section className="drbo-results-card" aria-label="Dr. Bo mistake tutor">
+      <div className="drbo-results-top">
+        <img src={boExplain} alt="" width="64" height="64" />
+        <div className="drbo-results-head">
+          <h2>Walk through your {missed === 1 ? "mistake" : `${missed} mistakes`} with Dr. Bo</h2>
+          <p>{left !== null ? `${left} tutor question${left === 1 ? "" : "s"} left today · opening is free` : "Opening is free · guided 3-step review"}</p>
         </div>
       </div>
-      <p>An AI tutor that knows the {missed === 1 ? "question" : "questions"} you got wrong. Tell it what you were thinking: it finds where your reasoning slipped, explains it, then tests you on a new question.</p>
-      <div className="ai-preview" aria-hidden="true">
-        <div className="ai-bubble me">I picked B because I thought it was the commonest cause…</div>
-        <div className="ai-bubble bot"><span><UiIcon name="sparkles" size={12} /> AI tutor</span>Good instinct, but look at the age in the question. That clue points to…</div>
+
+      <div className="drbo-results-body">
+        <p>Tell Dr. Bo what you were thinking — he spots where your reasoning slipped, highlights the clinical clue, and checks you on a fresh scenario.</p>
+
+        <div className="drbo-preview" aria-hidden="true">
+          <div className="drbo-pv-me">I picked B because I thought it was the commonest cause…</div>
+          <div className="drbo-pv-bo">
+            <img src={boMini} alt="" width="24" height="24" />
+            <span><b>Dr. Bo:</b> Good instinct! Look closely at the key clue in the stem — that points us straight to…</span>
+          </div>
+        </div>
+
+        <button type="button" className="drbo-results-btn" onClick={onStart}>
+          Review my {missed === 1 ? "mistake" : `${missed} mistakes`} with Dr. Bo
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+        <small className="drbo-results-foot">Invite a classmate from your dashboard for +20 bonus Dr. Bo tutor questions each</small>
       </div>
-      <button type="button" className="st-btn st-btn-lg ai-btn" onClick={onStart}><UiIcon name="sparkles" size={18} /> Ask the AI tutor</button>
-      <small className="ai-foot">Free{left !== null ? ` · ${left} AI question${left === 1 ? "" : "s"} left today` : ""} · powered by Gemini</small>
     </section>
   );
 }

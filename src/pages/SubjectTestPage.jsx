@@ -7,6 +7,7 @@ import { challengeLink, copyText, inviteLink, shortLink, whatsappHref } from "..
 import { ReminderPrompt } from "../components/DailyReminder";
 import BamboLoader from "../components/BamboLoader";
 import MistakeTutor from "../components/MistakeTutor";
+import AiTutorCard from "../components/AiTutorCard";
 import UiIcon from "../components/UiIcon";
 import "../styles/dashboard.css";
 import "../styles/student.css";
@@ -757,6 +758,9 @@ function SubjectTestPage() {
           {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
           {challengeOpen && <ChallengeSheet resultId={result.resultId} info={shareInfo} onClose={() => setChallengeOpen(false)} />}
 
+          {!result.stopped && result.resultId && mistakes.length > 0 && (
+            <AiTutorCard missed={mistakes.length} onStart={() => openReview("mistakes", null, true)} />
+          )}
           {!result.stopped && !result.resultId && (
             <div className="rs-banner">Your score was marked, but the tutor isn't available for this attempt.</div>
           )}
