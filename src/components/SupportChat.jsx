@@ -305,6 +305,8 @@ function ChatWidget({ lift, pathname }) {
     const fit = () => {
       if (!vv) return;
       if (locked && window.scrollY !== 0) window.scrollTo(0, 0);
+      const kbOpen = locked && window.innerHeight - vv.height > 120;
+      html.classList.toggle("sc-kb", kbOpen);
       html.style.setProperty("--sc-vh", `${Math.round(vv.height)}px`);
       html.style.setProperty("--sc-top", `${Math.max(0, Math.round(vv.offsetTop))}px`);
       requestAnimationFrame(() => {
@@ -317,6 +319,7 @@ function ChatWidget({ lift, pathname }) {
       vv.addEventListener("scroll", fit);
     }
     return () => {
+      html.classList.remove("sc-kb");
       html.style.overflow = prev.htmlOv;
       body.style.overflow = prev.bodyOv;
       body.style.position = prev.bodyPos;
@@ -360,6 +363,7 @@ function ChatWidget({ lift, pathname }) {
     setSending(true);
     setError("");
     setText("");
+    if (inputRef.current) inputRef.current.style.height = "44px";
     setShowQuick(false);
     setChat((c) => ({ ...(c || { status: "ai", messages: [] }), messages: [...(c?.messages || []), { id: "tmp", from: "student", text: body, at: new Date().toISOString(), pending: true }] }));
     try {
@@ -554,7 +558,11 @@ function ChatWidget({ lift, pathname }) {
           <form className="sc-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
             <textarea
               ref={inputRef} rows={1} value={text} maxLength={1000} placeholder="Ask Dr. Bo anything about Bambo…"
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                e.target.style.height = "44px";
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 110)}px`;
+              }}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
               aria-label="Message"
             />
