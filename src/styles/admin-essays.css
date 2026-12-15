@@ -1,0 +1,38 @@
+/* Admin → Essay past questions */
+.aes-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; }
+.aes-top .adm-seg button { display: inline-flex; align-items: center; gap: 6px; }
+.aes-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border-bottom: 1px solid var(--adm-line-soft); }
+.aes-bar .adm-sub { margin: 0; }
+.aes-pad { margin: 12px 16px; }
+.aes-small { font-size: 12px; color: var(--adm-muted); }
+.aes-id { font-size: 11.5px; color: var(--adm-faint); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.aes-warn { color: var(--adm-orange); }
+.aes-grow { flex: 1; }
+.aes-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.aes-modal { display: flex; flex-direction: column; gap: 4px; }
+.aes-modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.aes-qs { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.aes-qs > li { border: 1px solid var(--adm-line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.aes-qs > li.off { background: #fcfcfd; border-style: dashed; }
+.aes-q-top { display: flex; gap: 10px; font-size: 14px; line-height: 1.5; }
+.aes-q-text { white-space: pre-line; }
+.aes-q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; color: var(--adm-muted); }
+.aes-q-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the answer as students see it, in light colours inside the admin */
+.aes-answer { border-top: 1px solid var(--adm-line-soft); padding-top: 10px; --text-primary: #0f172a; --text-secondary: #475569; --border-color: rgba(0,0,0,.08); --border-strong: #cbd5e1; --surface-alt: #f9f8f5; color: var(--adm-ink); }
+.aes-answer .es-answer { font-size: 14.5px; }
+.aes-sent { list-style: none; margin: 0; padding: 0; }
+.aes-sent > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--adm-line-soft); }
+.aes-sent > li:first-child { border-top: 0; }
+.aes-sent-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 320px; }
+.aes-sent-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.aes-note { margin: 4px 0 0; font-size: 13px; color: #334155; font-style: italic; }
+.aes-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.aes-upload { display: flex; flex-direction: column; gap: 12px; }
+.aes-json { min-height: 260px !important; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px !important; }
+.aes-file { position: relative; overflow: hidden; }
+.aes-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.aes-rej { margin-top: 8px; }
+.aes-rej ul { margin: 4px 0 0; padding-left: 18px; }
+.adm-note p { margin: 0; }
+.adm-note code { font-size: 12px; }

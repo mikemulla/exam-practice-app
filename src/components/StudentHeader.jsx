@@ -28,6 +28,7 @@ const GROUPS = [
     items: [
       ["subjects", "Subjects", "/user", "Topic tests and quick reviews"],
       ["mistakes", "Review", "/mistakes", "Questions due for spaced review"],
+      ["essays", "Essay past questions", "/essays", "Past exam essays with detailed answers"],
       ["results", "Results", "/user-dashboard?tab=history", "Every test you've taken"],
       ["leaderboard", "Leaderboard", "/user-dashboard?tab=leaderboard", "How you rank this month"],
     ],
@@ -45,6 +46,7 @@ const GROUPS = [
 const ICON_PATHS = {
   subjects: <path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2zM8 7h6M8 11h8" />,
   mistakes: <path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />,
+  essays: <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5" />,
   results: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   leaderboard: <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4" />,
   clerking: <path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a5 5 0 0 0 10 0v-2M20 12a2 2 0 1 0 0-.01" />,

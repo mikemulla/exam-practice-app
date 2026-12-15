@@ -62,6 +62,8 @@ const AdminUsmlePage = lazy(() => import("./pages/AdminUsmlePage")); // Admin �
 const AdFreePage = lazy(() => import("./pages/AdFreePage")); // ₦1,000 for 30 days without ads
 const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage")); // Admin → Payments
 const AdminSupportPage = lazy(() => import("./pages/AdminSupportPage")); // Admin → Support chats
+const EssayApp = lazy(() => import("./pages/essays/EssayApp")); // Study ▾ → Essay past questions
+const AdminEssaysPage = lazy(() => import("./pages/AdminEssaysPage")); // Admin → Essay past questions
 
 export function AppRoutes() {
   return (
@@ -205,6 +207,16 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/essays/*"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader message="Opening essay past questions" tip="Tip: jot your own points first, even rough ones. Comparing them with the answer is how it sticks." />}>
+                <EssayApp />
+              </Suspense>
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
           path="/usmle/*"
           element={
             <ProtectedUserRoute>
@@ -324,6 +336,16 @@ export function AppRoutes() {
             <ProtectedAdminRoute>
               <Suspense fallback={<BamboLoader message="Opening USMLE admin" />}>
                 <AdminUsmlePage />
+              </Suspense>
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin-essays"
+          element={
+            <ProtectedAdminRoute>
+              <Suspense fallback={<BamboLoader message="Opening essay papers" />}>
+                <AdminEssaysPage />
               </Suspense>
             </ProtectedAdminRoute>
           }
