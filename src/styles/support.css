@@ -176,6 +176,12 @@ body.dark-mode .sc-hint-cta { background: #2f7fd1; }
   .sc-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   html.sc-kb .sc-foot { padding: 2px 12px 6px; }
 }
+/* Tablets with an on-screen keyboard: the keyboard covers the page without resizing it, so sit just above it and fit the visible screen. */
+@media (min-width: 769px) {
+  html.sc-kb-up .sc { bottom: calc(var(--sc-kb, 0px) + 12px); }
+  html.sc-kb-up .sc-panel { height: min(600px, calc(var(--sc-vh, 100dvh) - 24px)); }
+  html.sc-kb-up .sc-panel ~ .sc-fab { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sc-panel, .sc-hint, .sc-fab-img.bob { animation: none; }
   .sc-typing i { animation: none; opacity: .7; }

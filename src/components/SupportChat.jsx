@@ -308,6 +308,10 @@ function ChatWidget({ lift, pathname }) {
       if (locked && window.scrollY !== 0) window.scrollTo(0, 0);
       const kbOpen = locked && window.innerHeight - vv.height > 120;
       html.classList.toggle("sc-kb", kbOpen);
+      // Tablets: the on-screen keyboard covers the bottom of the page without resizing it, so lift the chat above it.
+      const kb = vv.scale > 1.05 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      html.classList.toggle("sc-kb-up", kb > 120);
+      html.style.setProperty("--sc-kb", `${kb > 120 ? kb : 0}px`);
       html.style.setProperty("--sc-vh", `${Math.round(vv.height)}px`);
       html.style.setProperty("--sc-top", `${Math.max(0, Math.round(vv.offsetTop))}px`);
       requestAnimationFrame(() => {
@@ -321,6 +325,8 @@ function ChatWidget({ lift, pathname }) {
     }
     return () => {
       html.classList.remove("sc-kb");
+      html.classList.remove("sc-kb-up");
+      html.style.removeProperty("--sc-kb");
       html.style.overflow = prev.htmlOv;
       body.style.overflow = prev.bodyOv;
       body.style.position = prev.bodyPos;
