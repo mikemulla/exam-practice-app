@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import api from "./api";
+import { studentId } from "./session";
 
 /*
   Ads on Bambo: Adsterra banners and native banners only.
@@ -38,36 +39,58 @@ export function adsShown() {
 }
 
 // ---- is this student ad-free? (shared by every ad box on the page) ----
-const STORE_KEY = "bamboAdFree";
-let state = { ready: false, adFree: false, adFreeUntil: null, priceNaira: ADS.price, periodDays: ADS.periodDays, payments: false, testMode: false };
+// Kept per account: logging out and in as someone else (no page reload) must never carry ad-free across.
+const STORE_PREFIX = "bamboAdFree:";
+const FRESH = { ready: false, adFree: false, adFreeUntil: null, priceNaira: ADS.price, periodDays: ADS.periodDays, payments: false, testMode: false };
+let state = { ...FRESH };
+let owner = null; // the account the state above belongs to
 let loading = null;
 const listeners = new Set();
+try { localStorage.removeItem("bamboAdFree"); } catch { /* the old, shared key: no longer used */ }
 function set(next) { state = { ...state, ...next }; listeners.forEach((l) => l()); }
-function remembered() {
+function remembered(uid) {
+  if (!uid) return null;
   try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    const s = JSON.parse(localStorage.getItem(STORE_PREFIX + uid) || "null");
     return s?.until && new Date(s.until) > new Date() ? s.until : null;
   } catch { return null; }
 }
-function remember(until) {
-  try { if (until) localStorage.setItem(STORE_KEY, JSON.stringify({ until })); else localStorage.removeItem(STORE_KEY); } catch { /* private mode */ }
+function remember(uid, until) {
+  if (!uid) return;
+  try { if (until) localStorage.setItem(STORE_PREFIX + uid, JSON.stringify({ until })); else localStorage.removeItem(STORE_PREFIX + uid); } catch { /* private mode */ }
+}
+// A different account is logged in than the one we know about: start again for them.
+function switchTo(uid) {
+  if (uid === owner) return;
+  owner = uid;
+  loading = null;
+  state = { ...FRESH };
+  listeners.forEach((l) => l());
 }
 export function applyAdStatus(s) {
-  remember(s.adFree ? s.adFreeUntil : null);
+  switchTo(studentId());
+  remember(owner, s.adFree ? s.adFreeUntil : null);
   set({ ready: true, adFree: Boolean(s.adFree), adFreeUntil: s.adFreeUntil || null, priceNaira: s.priceNaira ?? ADS.price, periodDays: s.periodDays ?? ADS.periodDays, payments: Boolean(s.payments), testMode: Boolean(s.testMode) });
 }
 export function loadAdStatus(force = false) {
+  switchTo(studentId());
   if (!adsShown()) { set({ ready: true, adFree: false }); return Promise.resolve(); }
   if (loading && !force) return loading;
-  const until = remembered();
+  const uid = owner;
+  const until = remembered(uid);
   if (until && !state.ready) set({ ready: true, adFree: true, adFreeUntil: until });
-  loading = api.get("/api/billing/me", { _tokenType: "user" })
-    .then((r) => applyAdStatus(r.data))
-    // Can't reach the server: keep what we knew, and show ads only to people we don't know paid.
-    .catch(() => set({ ready: true, adFree: Boolean(remembered()) }));
-  return loading;
+  const mine = api.get("/api/billing/me", { _tokenType: "user" })
+    .then((r) => { if (owner === uid) applyAdStatus(r.data); })
+    // Can't reach the server: keep what we knew for this account, and show ads only to people we don't know paid.
+    .catch(() => { if (owner === uid) set({ ready: true, adFree: Boolean(remembered(uid)) }); });
+  loading = mine;
+  return mine;
 }
-const subscribe = (l) => { listeners.add(l); if (!loading) loadAdStatus(); return () => listeners.delete(l); };
+const subscribe = (l) => {
+  listeners.add(l);
+  if (!loading || owner !== studentId()) loadAdStatus();
+  return () => listeners.delete(l);
+};
 export function useAdStatus() {
   return useSyncExternalStore(subscribe, () => state, () => state);
 }
