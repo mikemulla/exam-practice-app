@@ -38,6 +38,13 @@ export default function AdminPaymentsPage() {
         {data && !data.payments && (
           <div className="ap-off">Payments are switched off: the server has no Paystack secret key yet. Add <b>PAYSTACK_SECRET_KEY</b> in Render → Environment, then redeploy.</div>
         )}
+        {data?.mode === "test" && (
+          <div className="ap-off">
+            <b>Test mode.</b> The server has a Paystack test key, so only the {num(data.testers)} email{data.testers === 1 ? "" : "s"} in <b>PAYSTACK_TEST_USERS</b> can pay, with Paystack's test cards.
+            Every other student still sees "Payments open soon". Test payments are tagged <b>Test</b> and aren't counted in the money above.
+            To go live, replace <b>PAYSTACK_SECRET_KEY</b> on Render with your live key.
+          </div>
+        )}
         {data && (
           <>
             <div className="ap-kpis">
@@ -66,7 +73,10 @@ export default function AdminPaymentsPage() {
                             </div>
                           </td>
                           <td className="num"><b>{naira(p.amountNaira)}</b></td>
-                          <td><span className={`ap-status ${p.status}`} title={p.failReason || undefined}>{STATUS[p.status] || p.status}</span></td>
+                          <td className="nowrap">
+                            <span className={`ap-status ${p.status}`} title={p.failReason || undefined}>{STATUS[p.status] || p.status}</span>
+                            {p.mode === "test" && <span className="ap-status test">Test</span>}
+                          </td>
                           <td className="nowrap">{CHANNEL[p.channel] || p.channel || "—"}</td>
                           <td className="nowrap">{fmtDate(p.paidAt || p.createdAt, true)}</td>
                           <td className="nowrap">{p.grantedUntil ? fmtDate(p.grantedUntil) : "—"}</td>

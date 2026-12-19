@@ -60,6 +60,11 @@ export default function AdFreePage() {
     <div className="db">
       <StudentHeader />
       <main className="st-main af-wrap" style={{ maxWidth: 640 }}>
+        {s.testMode && (
+          <div className="af-status wait" role="note">
+            <span>Test mode: only testers see this.<small>Pay with a Paystack test card. No real money moves, and other students still see "Payments open soon".</small></span>
+          </div>
+        )}
         {cancelled && !reference && (
           <div className="af-status wait" role="status"><span>Payment cancelled. You weren't charged.<small>You can pay whenever you like.</small></span></div>
         )}

@@ -39,7 +39,7 @@ export function adsShown() {
 
 // ---- is this student ad-free? (shared by every ad box on the page) ----
 const STORE_KEY = "bamboAdFree";
-let state = { ready: false, adFree: false, adFreeUntil: null, priceNaira: ADS.price, periodDays: ADS.periodDays, payments: false };
+let state = { ready: false, adFree: false, adFreeUntil: null, priceNaira: ADS.price, periodDays: ADS.periodDays, payments: false, testMode: false };
 let loading = null;
 const listeners = new Set();
 function set(next) { state = { ...state, ...next }; listeners.forEach((l) => l()); }
@@ -54,7 +54,7 @@ function remember(until) {
 }
 export function applyAdStatus(s) {
   remember(s.adFree ? s.adFreeUntil : null);
-  set({ ready: true, adFree: Boolean(s.adFree), adFreeUntil: s.adFreeUntil || null, priceNaira: s.priceNaira ?? ADS.price, periodDays: s.periodDays ?? ADS.periodDays, payments: Boolean(s.payments) });
+  set({ ready: true, adFree: Boolean(s.adFree), adFreeUntil: s.adFreeUntil || null, priceNaira: s.priceNaira ?? ADS.price, periodDays: s.periodDays ?? ADS.periodDays, payments: Boolean(s.payments), testMode: Boolean(s.testMode) });
 }
 export function loadAdStatus(force = false) {
   if (!adsShown()) { set({ ready: true, adFree: false }); return Promise.resolve(); }

@@ -75,4 +75,5 @@ body.dark-mode .af-status.bad { background: rgba(220,38,38,.14); color: #fca5a5;
 .ap-status.success { background: #effaf3; color: #14653b; }
 .ap-status.pending { background: #fff8e6; color: #8a5a00; }
 .ap-status.failed { background: #fff4f1; color: #9b2c16; }
+.ap-status.test { margin-left: 6px; background: #eef2ff; color: #3730a3; }
 @media (max-width: 760px) { .ap-kpis { grid-template-columns: 1fr 1fr; } }
