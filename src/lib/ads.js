@@ -5,62 +5,33 @@ import api from "./api";
   Ads on Bambo: Adsterra banners and native banners only.
   No pop-unders, Social Bar, push or interstitials: switch those off in Adsterra too.
 
-  To turn ads on, copy each code from Adsterra (Publisher dashboard → Websites → Get code)
-  and paste it between the backticks below, exactly as Adsterra gives it.
-  A unit left empty simply doesn't show.
+  The Adsterra codes live in public/frame/unit.html. That page is served from frame.bamboapp.me,
+  a separate address from the app, so ads can't read students' logins, and they still work
+  (Adsterra needs cookies, which a locked srcdoc box can't give it).
+  The app shows that page in a box and picks the unit with #wide, #box or #native.
 */
-const CODES = {
-  // Banner 728 x 90, used where there is room (desktop).
-  wide: ``,
-  // Banner 300 x 250, used on phones and narrow columns.
-  box: ``,
-  // Native banner (optional), used on results pages when set.
-  native: ``,
-};
-
 export const ADS = {
-  // Off for now: no ad boxes, no "Remove ads" offers, and the ad-free page sends students to the dashboard.
-  // To switch ads on later: set this to true, and set BAMBO_ADS=on on Render so Bo can talk about ads.
+  // On: ad boxes show on the dashboard, hubs and results (never inside a running test).
+  // Off: nothing shows, except in a browser where localStorage "bamboAdsPreview" is "1" (for testing).
+  // The "Remove ads" offer only shows once Paystack payments are open on the server.
+  // When switching on, set BAMBO_ADS=on on Render too, so Bo can talk about ads.
   on: false,
-  // "strict" runs every ad in a locked box: it can't read the page, the student's login or redirect the tab.
-  // If ads stay blank after the codes are in, change this to "relaxed" (how most sites embed Adsterra).
-  isolation: "strict",
-  nativeHeight: 300,
+  frame: "https://frame.bamboapp.me/frame/unit.html",
   price: 1000,
   periodDays: 30,
 };
 
-// ---- read the pasted codes ----
-const SRC_OK = /^(https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9/_.-]+\.js$/i;
-function parseBanner(code) {
-  const key = /['"]?key['"]?\s*:\s*['"]([a-z0-9]{16,64})['"]/i.exec(code)?.[1];
-  const width = Number(/['"]?width['"]?\s*:\s*(\d+)/i.exec(code)?.[1]);
-  const height = Number(/['"]?height['"]?\s*:\s*(\d+)/i.exec(code)?.[1]);
-  const src = /src\s*=\s*["']([^"']+invoke\.js)["']/i.exec(code)?.[1];
-  if (!key || !width || !height || !src || !SRC_OK.test(src)) return null;
-  return { type: "banner", key, width, height, src: src.startsWith("//") ? `https:${src}` : src };
-}
-function parseNative(code) {
-  const src = /src\s*=\s*["']([^"']+invoke\.js)["']/i.exec(code)?.[1];
-  const container = /id\s*=\s*["'](container-[a-z0-9]+)["']/i.exec(code)?.[1];
-  if (!src || !container || !SRC_OK.test(src)) return null;
-  return { type: "native", src: src.startsWith("//") ? `https:${src}` : src, container, height: ADS.nativeHeight };
-}
+// Which units exist and their sizes. A unit removed here simply never shows.
 export const UNITS = {
-  wide: CODES.wide.trim() ? parseBanner(CODES.wide) : null,
-  box: CODES.box.trim() ? parseBanner(CODES.box) : null,
-  native: CODES.native.trim() ? parseNative(CODES.native) : null,
+  wide: { name: "wide", type: "banner", width: 728, height: 90 },
+  box: { name: "box", type: "banner", width: 300, height: 250 },
+  native: { name: "native", type: "native", height: 300 },
 };
 
-// The page that runs inside each ad box.
-const END = "</" + "script>";
-export function adDocument(u) {
-  const head = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}body{display:flex;justify-content:center}</style></head><body>';
-  if (u.type === "banner") {
-    const opts = JSON.stringify({ key: u.key, format: "iframe", height: u.height, width: u.width, params: {} });
-    return `${head}<script>atOptions=${opts};${END}<script src="${u.src}">${END}</body></html>`;
-  }
-  return `${head}<div id="${u.container}" style="width:100%"></div><script async data-cfasync="false" src="${u.src}">${END}</body></html>`;
+// Ads on for everyone, or just in this browser while testing.
+export function adsShown() {
+  if (ADS.on) return true;
+  try { return localStorage.getItem("bamboAdsPreview") === "1"; } catch { return false; }
 }
 
 // ---- is this student ad-free? (shared by every ad box on the page) ----
@@ -83,7 +54,7 @@ export function applyAdStatus(s) {
   set({ ready: true, adFree: Boolean(s.adFree), adFreeUntil: s.adFreeUntil || null, priceNaira: s.priceNaira ?? ADS.price, periodDays: s.periodDays ?? ADS.periodDays, payments: Boolean(s.payments) });
 }
 export function loadAdStatus(force = false) {
-  if (!ADS.on) { set({ ready: true, adFree: false }); return Promise.resolve(); }
+  if (!adsShown()) { set({ ready: true, adFree: false }); return Promise.resolve(); }
   if (loading && !force) return loading;
   const until = remembered();
   if (until && !state.ready) set({ ready: true, adFree: true, adFreeUntil: until });

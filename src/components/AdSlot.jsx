@@ -1,18 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ADS, UNITS, adDocument, naira, useAdStatus } from "../lib/ads";
+import { ADS, UNITS, adsShown, naira, useAdStatus } from "../lib/ads";
 import "../styles/ads.css";
 
+const FRAME_ORIGIN = new URL(ADS.frame).origin;
+
 // One ad box. Shows nothing to students who paid to remove ads, or while we don't know yet,
-// or when no Adsterra code is set. Never put this inside a running test.
+// and hides itself when no ad shows (ad blockers, nothing to show). Never put this inside a running test.
+// The ad runs on frame.bamboapp.me, a different address, so it can't read the page or the student's login,
+// and the box can't send the whole tab elsewhere (no top navigation).
 export default function AdSlot({ place = "page", className = "" }) {
   const s = useAdStatus();
   const box = useRef(null);
+  const frame = useRef(null);
   const [width, setWidth] = useState(0);
+  const [result, setResult] = useState({ unit: "", state: "loading", height: 0 });
+  const shown = adsShown();
+
   useEffect(() => {
     const el = box.current;
     if (!el) return undefined;
-    const measure = () => setWidth(Math.floor(el.getBoundingClientRect().width));
+    const measure = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      if (w > 0) setWidth(w); // a box being removed reports 0: ignore it
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver(measure);
@@ -20,32 +31,59 @@ export default function AdSlot({ place = "page", className = "" }) {
     return () => ro.disconnect();
   }, [s.ready, s.adFree]);
 
-  if (!ADS.on || !s.ready || s.adFree) return null;
   const unit = (place === "results" && UNITS.native)
     || (UNITS.wide && width >= UNITS.wide.width ? UNITS.wide : null)
     || (UNITS.box && width >= UNITS.box.width ? UNITS.box : null)
     || (!width ? null : UNITS.native);
-  if (!UNITS.wide && !UNITS.box && !UNITS.native) return null;
+  const unitName = unit?.name || "";
 
-  const sandbox = ADS.isolation === "relaxed" ? undefined : "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+  // The frame says whether an ad showed. No answer within 12 s of the frame loading counts as empty.
+  // (The frame loads lazily, so the clock only starts once it is near the screen.)
+  const [loadedAt, setLoadedAt] = useState(0);
+  useEffect(() => {
+    if (!unitName) return undefined;
+    const onMessage = (e) => {
+      if (e.origin !== FRAME_ORIGIN || e.source !== frame.current?.contentWindow) return;
+      const d = e.data || {};
+      if (d.unit !== unitName || (d.bamboAd !== "filled" && d.bamboAd !== "empty")) return;
+      setResult({ unit: unitName, state: d.bamboAd, height: Number(d.height) || 0 });
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [unitName]);
+  useEffect(() => {
+    if (!unitName || !loadedAt) return undefined;
+    const t = setTimeout(() => setResult((r) => (r.unit === unitName && r.state !== "loading" ? r : { unit: unitName, state: "empty", height: 0 })), 12000);
+    return () => clearTimeout(t);
+  }, [unitName, loadedAt]);
+
+  if (!shown || !s.ready || s.adFree) return null;
+  if (!UNITS.wide && !UNITS.box && !UNITS.native) return null;
+  // Once no ad showed, keep the box hidden until the page changes.
+  if (result.state === "empty") return null;
+  const mine = result.unit === unitName ? result : { state: "loading", height: 0 };
+
+  const height = unit?.type === "native" && mine.height ? Math.min(Math.max(mine.height, 100), 600) : unit?.height;
   return (
     <aside ref={box} className={`bmb-ad ${className}`} aria-label="Advertisement">
       <div className="bmb-ad-top">
         <span>Advertisement</span>
-        <Link to="/ad-free">Remove ads · {naira(s.priceNaira)} for {s.periodDays} days</Link>
+        {s.payments && <Link to="/ad-free">Remove ads · {naira(s.priceNaira)} for {s.periodDays} days</Link>}
       </div>
       {unit && (
-        <div className="bmb-ad-frame" style={{ minHeight: unit.height }}>
+        <div className="bmb-ad-frame" style={{ minHeight: height }}>
           <iframe
-            key={`${unit.type}-${unit.key || unit.container}`}
+            ref={frame}
+            key={unit.name}
             title="Advertisement"
-            srcDoc={adDocument(unit)}
-            sandbox={sandbox}
+            src={`${ADS.frame}#${unit.name}`}
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             width={unit.type === "banner" ? unit.width : "100%"}
-            height={unit.height}
+            height={height}
             loading="lazy"
             scrolling="no"
             referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => setLoadedAt(Date.now())}
           />
         </div>
       )}

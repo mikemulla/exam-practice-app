@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_blank">
+<title>Bambo</title>
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}body{display:flex;justify-content:center}</style>
+</head>
+<body>
+<script>
+/*
+  Bambo ad frame. It is served from frame.bamboapp.me, a separate address from the app,
+  so the ads in it can't read students' logins on www.bamboapp.me.
+  The app shows it in a box and picks the unit with #wide, #box or #native.
+
+  Adsterra codes: copy the key and the script address from Publisher dashboard -> Websites -> Get code.
+  Banners only (no pop-unders, Social Bar, push or interstitials).
+*/
+(function () {
+  var UNITS = {
+    // Banner 728 x 90 (desktop)
+    wide: { banner: true, key: "c79c9347bd5c7adad954136270299d38", width: 728, height: 90, src: "https://bauval.org/22/c79c9347bd5c7adad954136270299d38" },
+    // Banner 300 x 250 (phones and narrow columns)
+    box: { banner: true, key: "bbc6f4f82941d3a65eb16aceebe4d687", width: 300, height: 250, src: "https://bauval.org/22/bbc6f4f82941d3a65eb16aceebe4d687" },
+    // Native banner (results pages)
+    native: { banner: false, container: "container-2a5df60e9a8ec4e95e04530e5fa371c9", src: "https://bauval.org/21/2a5df60e9a8ec4e95e04530e5fa371c9" }
+  };
+  var name = location.hash.slice(1);
+  var u = UNITS[name];
+  var done = false;
+  // Tell the app whether an ad showed, so it can hide empty boxes (ad blockers, no ad to show).
+  function tell(state, height) {
+    if (done) return;
+    done = true;
+    try { parent.postMessage({ bamboAd: state, unit: name, height: height || 0 }, "*"); } catch (e) { /* no parent */ }
+  }
+  window.__bamboAdFailed = function () { tell("empty"); };
+  if (!u || window.parent === window) { tell("empty"); return; }
+  var END = "</" + "script>";
+  if (u.banner) {
+    document.write("<script>atOptions=" + JSON.stringify({ key: u.key, format: "iframe", height: u.height, width: u.width, params: {} }) + ";" + END
+      + '<script data-cfasync="false" src="' + u.src + '" onerror="__bamboAdFailed()">' + END);
+  } else {
+    document.write('<div id="' + u.container + '" style="width:100%"></div>'
+      + '<script async data-cfasync="false" src="' + u.src + '" onerror="__bamboAdFailed()">' + END);
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries += 1;
+    var shown = false;
+    if (u.banner) {
+      var frames = document.getElementsByTagName("iframe");
+      for (var i = 0; i < frames.length; i++) if (frames[i].offsetHeight > 20 && frames[i].offsetWidth > 20) shown = true;
+    } else {
+      var box = document.getElementById(u.container);
+      shown = Boolean(box && box.children.length && box.offsetHeight > 30);
+    }
+    if (shown) { clearInterval(timer); tell("filled", Math.ceil(document.body.scrollHeight)); }
+    else if (tries >= 20) { clearInterval(timer); tell("empty"); }
+  }, 500);
+})();
+</script>
+</body>
+</html>

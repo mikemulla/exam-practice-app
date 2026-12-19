@@ -155,7 +155,8 @@ export default function SettingsPage() {
 // Ads: show whether this student has paid to remove them.
 function AdFreeRow({ onOpen }) {
   const s = useAdStatus();
-  if (!ADS.on) return null;
+  // Hidden until Paystack payments are open (or the student already paid).
+  if (!ADS.on || (!s.payments && !s.adFree)) return null;
   const until = s.adFreeUntil ? new Date(s.adFreeUntil).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
   return (
     <section className="st-panel" aria-labelledby="ads">

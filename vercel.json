@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/:path((?!frame/unit\\.html$).*)",
+      "has": [{ "type": "host", "value": "frame.bamboapp.me" }],
+      "destination": "https://www.bamboapp.me/:path",
+      "permanent": false
+    },
+    {
       "source": "/privacy-policy",
       "destination": "/privacy",
       "permanent": true
@@ -577,6 +583,13 @@
     }
   ],
   "headers": [
+    {
+      "source": "/frame/unit.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
     {
       "source": "/anatomy",
       "headers": [
