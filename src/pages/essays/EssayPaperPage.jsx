@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import api from "../../lib/api";
 import BamboLoader from "../../components/BamboLoader";
 import AdSlot from "../../components/AdSlot";
+import AdBar from "../../components/AdBar";
 import { U, levelLabel, marksText } from "./essayKit";
 
 // /essays/paper/:id: every question on one paper.
@@ -57,6 +58,7 @@ export default function EssayPaperPage() {
         ))}
       </ol>
       <AdSlot place="essay-paper" />
+      <AdBar />
     </main>
   );
 }

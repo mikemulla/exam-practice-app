@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ADS, UNITS, adsShown, naira, useAdStatus } from "../lib/ads";
+import { ADS, UNITS, adsShown, naira, reportBoxInView, useAdStatus } from "../lib/ads";
 import "../styles/ads.css";
 
 const FRAME_ORIGIN = new URL(ADS.frame).origin;
@@ -31,7 +31,7 @@ export default function AdSlot({ place = "page", className = "" }) {
     return () => ro.disconnect();
   }, [s.ready, s.adFree]);
 
-  const unit = (place === "results" && UNITS.native)
+  const unit = ((place === "results" || place === "topics") && UNITS.native)
     || (UNITS.wide && width >= UNITS.wide.width ? UNITS.wide : null)
     || (UNITS.box && width >= UNITS.box.width ? UNITS.box : null)
     || (!width ? null : UNITS.native);
@@ -56,6 +56,20 @@ export default function AdSlot({ place = "page", className = "" }) {
     const t = setTimeout(() => setResult((r) => (r.unit === unitName && r.state !== "loading" ? r : { unit: unitName, state: "empty", height: 0 })), 12000);
     return () => clearTimeout(t);
   }, [unitName, loadedAt]);
+
+  // Tell the phone bar when this box is on screen, so only one ad shows at a time.
+  const visible = shown && s.ready && !s.adFree && result.state !== "empty";
+  useEffect(() => {
+    const el = box.current;
+    if (!visible || !el || typeof IntersectionObserver === "undefined") return undefined;
+    let inView = false;
+    const io = new IntersectionObserver(([entry]) => {
+      const now = entry.isIntersecting;
+      if (now !== inView) { inView = now; reportBoxInView(now ? 1 : -1); }
+    }, { threshold: 0.2 });
+    io.observe(el);
+    return () => { io.disconnect(); if (inView) reportBoxInView(-1); };
+  }, [visible]);
 
   if (!shown || !s.ready || s.adFree) return null;
   if (!UNITS.wide && !UNITS.box && !UNITS.native) return null;

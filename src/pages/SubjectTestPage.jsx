@@ -778,6 +778,9 @@ function SubjectTestPage() {
             </div>
           ))}
 
+          {/* Right under the score: every student reads it, so the ad is seen. */}
+          <AdSlot place="results" />
+
                     <section className="rs-card">
             <div className="rs-head">
               <h2>Every question</h2>
@@ -846,7 +849,6 @@ function SubjectTestPage() {
             )}
             <button type="button" className="st-btn st-btn-text st-btn-lg" onClick={backToTopics}>Back to topics</button>
           </section>
-          <AdSlot place="results" />
         </main>
       </div>
     );

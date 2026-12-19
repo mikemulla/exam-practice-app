@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "../../lib/api";
 import BamboLoader from "../../components/BamboLoader";
 import AdSlot from "../../components/AdSlot";
+import AdBar from "../../components/AdBar";
 import boMini from "../../assets/bo/bo-avatar-64.webp";
 import boThink from "../../assets/bo/bo-think.webp";
 import { EssayAnswer, Inline } from "./EssayAnswer";
@@ -195,6 +196,7 @@ export default function EssayQuestionPage({ id }) {
           />
         </aside>
       </div>
+      <AdBar />
     </main>
   );
 }

@@ -6,6 +6,7 @@ import BamboLoader from "../components/BamboLoader";
 import { StudyModeSwitch } from "../components/StudyMode";
 import { useStudyMode } from "../lib/studyMode";
 import AdSlot from "../components/AdSlot";
+import AdBar from "../components/AdBar";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -163,6 +164,7 @@ export default function MistakesPage() {
           </>
         )}
       </main>
+      <AdBar />
     </div>
   );
 }

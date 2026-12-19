@@ -7,6 +7,30 @@
 .bmb-ad-frame { display: flex; justify-content: center; overflow: hidden; }
 .bmb-ad-frame iframe { border: 0; display: block; max-width: 100%; background: transparent; }
 
+/* A native ad inside the topic list (TopicSelectionPage). The row disappears when no ad shows. */
+.st-trow.st-adrow { display: block; padding: 0; }
+.st-trow.st-adrow .bmb-ad { margin: 12px 0; }
+.st-trow.st-adrow:not(:has(.bmb-ad)) { display: none; }
+
+/* The phone ad bar (components/AdBar.jsx): a 320 x 50 banner pinned to the bottom of phone screens.
+   It slides away while another ad box is on screen or the student is typing. */
+.bmb-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: flex; justify-content: center; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); background: var(--bg-secondary, #fff); border-top: 1px solid var(--border-color, #d6dbe2); box-shadow: 0 -4px 14px rgba(15, 23, 42, .08); transform: translateY(calc(100% + 40px)); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+.bmb-bar.is-on { transform: none; visibility: visible; transition: transform .25s ease; }
+.bmb-bar iframe { border: 0; display: block; width: 320px; height: 50px; max-width: 100%; background: transparent; }
+.bmb-bar-tag { position: absolute; left: 10px; bottom: 100%; margin-bottom: -1px; padding: 3px 9px; border: 1px solid var(--border-color, #d6dbe2); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--bg-secondary, #fff); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary, #6b7280); }
+.bmb-bar a.bmb-bar-remove { position: absolute; right: 10px; bottom: 100%; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 10px 10px 0 0; background: var(--button-primary, #185fa5); color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+.bmb-bar a.bmb-bar-remove:hover { color: #fff; text-decoration: underline; }
+.bmb-bar a.bmb-bar-remove:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+@media (min-width: 769px) { .bmb-bar { display: none; } }
+@media (max-width: 768px) {
+  /* Keep the page's last lines and Bo's button clear of the bar while it shows. */
+  html.bmb-bar-on body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  html.bmb-bar-on .sc:not(.sc-open) { bottom: calc(112px + max(16px, env(safe-area-inset-bottom))); }
+  html.bmb-bar-on .sc.sc-lift:not(.sc-open) { bottom: calc(150px + max(16px, env(safe-area-inset-bottom))); }
+  html.bmb-bar-on .db-toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .bmb-bar, .bmb-bar.is-on { transition: none; } }
+
 .af-wrap { display: flex; flex-direction: column; gap: 16px; }
 .af-card { background: var(--bg-secondary, #fff); border: 1px solid var(--border-color, #e5e7eb); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
 .af-hero { background: #0f2747; color: #fff; border: 0; }

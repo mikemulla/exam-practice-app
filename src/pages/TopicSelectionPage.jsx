@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
+import AdSlot from "../components/AdSlot";
+import AdBar from "../components/AdBar";
 import BamboLoader from "../components/BamboLoader";
 import { StudyModeSwitch, TutorNews } from "../components/StudyMode";
 import { useStudyMode } from "../lib/studyMode";
@@ -228,11 +230,12 @@ export default function TopicSelectionPage() {
             {shown.length === 0 ? (
               <p className="st-empty">{rows.length === 0 ? "No topics have been added to this subject yet." : "No topics match this filter."}</p>
             ) : (
-              shown.map((r) => {
+              shown.map((r, i) => {
                 const st = STATUS[r.status];
                 const count = Number(r.topic.questionCount || 0);
                 return (
-                  <div className="st-trow" role="row" key={r.topic._id}>
+                  <Fragment key={r.topic._id}>
+                  <div className="st-trow" role="row">
                     <div role="cell">
                       <div className="st-topic-name">{r.topic.name}</div>
                       <span className={`st-tag ${st.cls}`}>{st.label}</span>
@@ -279,12 +282,20 @@ export default function TopicSelectionPage() {
                       </button>
                     </div>
                   </div>
+                  {/* One native ad after the third topic (or the last, in a short list): students scroll here to find their topic. */}
+                  {i === Math.min(2, shown.length - 1) && (
+                    <div className="st-trow st-adrow" role="row">
+                      <div role="cell"><AdSlot place="topics" /></div>
+                    </div>
+                  )}
+                  </Fragment>
                 );
               })
             )}
           </div>
         </section>
       </main>
+      <AdBar />
     </div>
   );
 }

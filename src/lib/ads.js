@@ -8,7 +8,8 @@ import api from "./api";
   The Adsterra codes live in public/frame/unit.html. That page is served from frame.bamboapp.me,
   a separate address from the app, so ads can't read students' logins, and they still work
   (Adsterra needs cookies, which a locked srcdoc box can't give it).
-  The app shows that page in a box and picks the unit with #wide, #box or #native.
+  The app shows that page in a box and picks the unit with #wide, #box, #native or #bar.
+  #bar is the thin 320 x 50 strip pinned to the bottom of phone screens (components/AdBar.jsx).
 */
 export const ADS = {
   // On: ad boxes show on the dashboard, hubs and results (never inside a running test).
@@ -26,6 +27,8 @@ export const UNITS = {
   wide: { name: "wide", type: "banner", width: 728, height: 90 },
   box: { name: "box", type: "banner", width: 300, height: 250 },
   native: { name: "native", type: "native", height: 300 },
+  // The phone bar. Needs its own 320 x 50 banner key in public/frame/unit.html; until then it never shows.
+  bar: { name: "bar", type: "banner", width: 320, height: 50 },
 };
 
 // Ads on for everyone, or just in this browser while testing.
@@ -69,3 +72,16 @@ export function useAdStatus() {
   return useSyncExternalStore(subscribe, () => state, () => state);
 }
 export const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG")}`;
+
+// ---- one ad on screen at a time ----
+// Each ad box reports when it is on screen; the phone bar slides away while one is.
+let boxesInView = 0;
+const viewListeners = new Set();
+export function reportBoxInView(delta) {
+  boxesInView = Math.max(0, boxesInView + delta);
+  viewListeners.forEach((l) => l());
+}
+const subscribeView = (l) => { viewListeners.add(l); return () => viewListeners.delete(l); };
+export function useBoxInView() {
+  return useSyncExternalStore(subscribeView, () => boxesInView > 0, () => false);
+}

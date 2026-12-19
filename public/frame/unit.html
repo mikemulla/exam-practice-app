@@ -13,7 +13,7 @@
 /*
   Bambo ad frame. It is served from frame.bamboapp.me, a separate address from the app,
   so the ads in it can't read students' logins on www.bamboapp.me.
-  The app shows it in a box and picks the unit with #wide, #box or #native.
+  The app shows it in a box and picks the unit with #wide, #box, #native or #bar.
 
   Adsterra codes: copy the key and the script address from Publisher dashboard -> Websites -> Get code.
   Banners only (no pop-unders, Social Bar, push or interstitials).
@@ -24,8 +24,11 @@
     wide: { banner: true, key: "c79c9347bd5c7adad954136270299d38", width: 728, height: 90, src: "https://bauval.org/22/c79c9347bd5c7adad954136270299d38" },
     // Banner 300 x 250 (phones and narrow columns)
     box: { banner: true, key: "bbc6f4f82941d3a65eb16aceebe4d687", width: 300, height: 250, src: "https://bauval.org/22/bbc6f4f82941d3a65eb16aceebe4d687" },
-    // Native banner (results pages)
-    native: { banner: false, container: "container-2a5df60e9a8ec4e95e04530e5fa371c9", src: "https://bauval.org/21/2a5df60e9a8ec4e95e04530e5fa371c9" }
+    // Native banner (results pages, topic list)
+    native: { banner: false, container: "container-2a5df60e9a8ec4e95e04530e5fa371c9", src: "https://bauval.org/21/2a5df60e9a8ec4e95e04530e5fa371c9" },
+    // Banner 320 x 50: the bar pinned to the bottom of phone screens.
+    // Paste its key twice below (key, and the end of src). Left empty, the bar simply never shows.
+    bar: { banner: true, key: "", width: 320, height: 50, src: "https://bauval.org/22/" }
   };
   var name = location.hash.slice(1);
   var u = UNITS[name];
@@ -37,7 +40,7 @@
     try { parent.postMessage({ bamboAd: state, unit: name, height: height || 0 }, "*"); } catch (e) { /* no parent */ }
   }
   window.__bamboAdFailed = function () { tell("empty"); };
-  if (!u || window.parent === window) { tell("empty"); return; }
+  if (!u || window.parent === window || (u.banner && !u.key)) { tell("empty"); return; }
   var END = "</" + "script>";
   if (u.banner) {
     document.write("<script>atOptions=" + JSON.stringify({ key: u.key, format: "iframe", height: u.height, width: u.width, params: {} }) + ";" + END

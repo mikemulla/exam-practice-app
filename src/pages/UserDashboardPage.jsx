@@ -11,6 +11,7 @@ import InviteCard from "../components/InviteCard";
 import { ClassRepHero, ClassRepModal } from "../components/ClassRepAsk";
 import { useClassRep } from "../lib/classRep";
 import AdSlot from "../components/AdSlot";
+import AdBar from "../components/AdBar";
 import { consultantPhoto } from "../lib/consultants";
 import "../styles/student.css";
 import "../styles/dashboard.css";
@@ -557,6 +558,9 @@ export default function UserDashboardPage() {
               </div>
             </section>
 
+            {/* After Your subjects, where students scroll to pick a subject (was at the very bottom). */}
+            <AdSlot place="dashboard" />
+
             <section className="db-grid-2-wide" aria-label="How you're doing">
               <div className="db-card">
                 <div className="db-card-head">
@@ -642,8 +646,6 @@ export default function UserDashboardPage() {
               </div>
             </section>
 
-            <AdSlot place="dashboard" />
-
             <InviteCard blocked={tourOpen || Boolean(badgePopup)} onData={setInvites} />
           </>
         )}
@@ -697,6 +699,7 @@ export default function UserDashboardPage() {
 
         {tab === "leaderboard" && <LeaderboardPanel />}
       </main>
+      {!tourOpen && <AdBar />}
 
       {tourOpen && <OnboardingTour onDone={finishTour} />}
       {classRep.ready && (classRep.needed
