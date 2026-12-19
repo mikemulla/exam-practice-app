@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../lib/api";
 import BamboLoader from "../../components/BamboLoader";
+import AdSlot from "../../components/AdSlot";
 import boMini from "../../assets/bo/bo-avatar-64.webp";
 import boThink from "../../assets/bo/bo-think.webp";
 import { EssayAnswer, Inline } from "./EssayAnswer";
@@ -179,6 +180,7 @@ export default function EssayQuestionPage({ id }) {
             <span>{data.position} of {data.total}</span>
             <button type="button" className="st-btn st-btn-outline" disabled={!data.next} onClick={() => go(data.next)}>Next ›</button>
           </nav>
+          <AdSlot place="essay-question" />
         </div>
 
         {boOpen && <button type="button" className="es-bo-back" aria-label="Close Bo" onClick={() => setBoOpen(false)} />}

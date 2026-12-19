@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
+import AdSlot from "../components/AdSlot";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -105,6 +106,7 @@ export default function QuickReviewDetailPage() {
                 <button type="button" className="st-btn" onClick={() => navigate(`/test/topic/${topicId}`)}>Practise this topic</button>
               </div>
             </div>
+            <AdSlot place="quick-review" />
           </>
         )}
       </main>

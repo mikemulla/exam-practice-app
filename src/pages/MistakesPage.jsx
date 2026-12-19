@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
+import AdSlot from "../components/AdSlot";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -89,6 +90,8 @@ export default function MistakesPage() {
             )}
           </section>
         )}
+
+        <AdSlot place="review" />
 
         <div className="st-head" style={{ marginTop: 8 }}>
           <div>

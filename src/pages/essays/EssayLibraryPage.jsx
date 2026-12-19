@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../../lib/api";
 import BamboLoader from "../../components/BamboLoader";
+import AdSlot from "../../components/AdSlot";
 import boExplain from "../../assets/bo/bo-explain.webp";
 import { U, creditsLine, levelLabel, marksText } from "./essayKit";
 
@@ -149,6 +150,7 @@ export default function EssayLibraryPage() {
               )}
             </article>
           ))}
+          {data.papers.length > 0 && <AdSlot place="essays" />}
         </div>
 
         <aside className="es-side" aria-label="About essay past questions">

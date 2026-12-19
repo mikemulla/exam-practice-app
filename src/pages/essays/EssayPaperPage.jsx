@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../../lib/api";
 import BamboLoader from "../../components/BamboLoader";
+import AdSlot from "../../components/AdSlot";
 import { U, levelLabel, marksText } from "./essayKit";
 
 // /essays/paper/:id: every question on one paper.
@@ -55,6 +56,7 @@ export default function EssayPaperPage() {
           </li>
         ))}
       </ol>
+      <AdSlot place="essay-paper" />
     </main>
   );
 }
