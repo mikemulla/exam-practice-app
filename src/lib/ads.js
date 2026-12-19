@@ -15,7 +15,7 @@ export const ADS = {
   // Off: nothing shows, except in a browser where localStorage "bamboAdsPreview" is "1" (for testing).
   // The "Remove ads" offer only shows once Paystack payments are open on the server.
   // When switching on, set BAMBO_ADS=on on Render too, so Bo can talk about ads.
-  on: false,
+  on: true,
   frame: "https://frame.bamboapp.me/frame/unit.html",
   price: 1000,
   periodDays: 30,
