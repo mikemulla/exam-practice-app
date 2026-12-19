@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
+import { StudyModeSwitch, TutorNews } from "../components/StudyMode";
+import { useStudyMode } from "../lib/studyMode";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -43,6 +45,7 @@ export default function TopicSelectionPage() {
   const [query, setQuery] = useState("");
   const [randomCount, setRandomCount] = useState(20);
   const [mistakes, setMistakes] = useState(0);
+  const [study, setStudy] = useStudyMode(); // Blind or Tutor, remembered; every test started here uses it
 
   useEffect(() => {
     let cancelled = false;
@@ -158,10 +161,13 @@ export default function TopicSelectionPage() {
           </div>
         </div>
 
+        <StudyModeSwitch mode={study} onChange={setStudy} />
+        <TutorNews onChoose={setStudy} />
+
         <section className="st-modes" aria-label="Ways to practise">
           <button type="button" className="st-mode primary" disabled={!totalQuestions} onClick={() => navigate(`/test/subject/${subjectId}`)}>
             <strong>Full subject test</strong>
-            <span>All {totalQuestions.toLocaleString("en-GB")} questions across every topic · {minutes(subject.duration)} min timer</span>
+            <span>All {totalQuestions.toLocaleString("en-GB")} questions across every topic · {study === "tutor" ? "no timer, answers as you go" : `${minutes(subject.duration)} min timer`}</span>
           </button>
           <div className="st-mode" style={{ cursor: "default" }}>
             <strong>Random mix</strong>

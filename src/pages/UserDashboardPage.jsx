@@ -415,7 +415,7 @@ export default function UserDashboardPage() {
                     <div>
                       <div className="db-hero-meta">
                         <span>{active.answered} of {active.total} answered</span>
-                        <span>{active.remaining > 0 ? `${Math.floor(active.remaining / 60)}:${String(active.remaining % 60).padStart(2, "0")} left` : "Submit to see your score"}</span>
+                        <span>{active.study === "tutor" ? "Tutor mode · no timer" : active.remaining > 0 ? `${Math.floor(active.remaining / 60)}:${String(active.remaining % 60).padStart(2, "0")} left` : "Submit to see your score"}</span>
                       </div>
                       <div className="db-hero-track">
                         <div className="db-hero-fill" style={{ width: `${(active.answered / Math.max(active.total, 1)) * 100}%` }} />

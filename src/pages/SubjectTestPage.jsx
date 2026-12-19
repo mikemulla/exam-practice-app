@@ -12,6 +12,8 @@ import UiIcon from "../components/UiIcon";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 import AdSlot from "../components/AdSlot";
+import { BookIcon } from "../components/StudyMode";
+import { getStudyMode } from "../lib/studyMode";
 
 /* ── helpers ─────────────────────────────────────────── */
 
@@ -252,6 +254,9 @@ function SubjectTestPage() {
   const isReview = searchParams.get("mode") === "review";
   const requestedLimit = Number(searchParams.get("limit") || 0);
   const isRandom = !routeTopicId && !retryOf && searchParams.get("mode") === "random" && requestedLimit > 0;
+  // Blind or Tutor: from the link if it says, else the student's remembered choice. Challenges are always Blind.
+  const studyParam = searchParams.get("study");
+  const wantTutor = !challengeCode && (studyParam ? studyParam === "tutor" : getStudyMode() === "tutor");
 
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState("loading"); // loading | error | test | grading | results | review
@@ -271,6 +276,11 @@ function SubjectTestPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [challengeOpen, setChallengeOpen] = useState(false);
   const [reported, setReported] = useState(() => new Set());
+  const [study, setStudy] = useState("blind"); // blind | tutor
+  // Tutor mode: questionId -> { selectedAnswer, correctAnswer, explanation, isCorrect }, once checked.
+  const [revealed, setRevealed] = useState({});
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState("");
 
   const [resumed, setResumed] = useState(false);
   const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | failed
@@ -296,6 +306,7 @@ function SubjectTestPage() {
             : isRandom
               ? { subjectId: routeSubjectId, mode: "random", limit: requestedLimit }
               : { subjectId: routeSubjectId, mode: "subject" };
+        body.study = wantTutor ? "tutor" : "blind";
         const start = challengeCode
           ? await api.post(`/api/challenges/${encodeURIComponent(challengeCode)}/start`, {}, opts)
           : resumeId
@@ -330,6 +341,9 @@ function SubjectTestPage() {
           duration,
           challenge: ch,
         });
+        setStudy(data.study === "tutor" ? "tutor" : "blind");
+        setRevealed(Object.fromEntries((data.revealed || []).map((r) => [String(r.questionId), r])));
+        setCheckError("");
         setQuestions(data.questions || []);
         setImages({});
         const saved = data.progress || {};
@@ -387,7 +401,7 @@ function SubjectTestPage() {
     return () => {
       cancelled = true;
     };
-  }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, attempt, navigate]);
+  }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, wantTutor, attempt, navigate]);
 
   /* submit to the server for marking */
   const finishTest = useCallback(
@@ -502,9 +516,9 @@ function SubjectTestPage() {
     navigate("/user-dashboard");
   };
 
-  /* timer: based on the end time, so it stays right if the phone sleeps */
+  /* timer: based on the end time, so it stays right if the phone sleeps (Tutor mode has none) */
   useEffect(() => {
-    if (phase !== "test") return undefined;
+    if (phase !== "test" || study === "tutor") return undefined;
     const tick = () => {
       const left = Math.round((endAtRef.current - Date.now()) / 1000);
       setTimeLeft(left);
@@ -513,7 +527,7 @@ function SubjectTestPage() {
     tick();
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [phase, finishTest]);
+  }, [phase, finishTest, study]);
 
   /* warn before closing the tab mid-test */
   useEffect(() => {
@@ -531,7 +545,30 @@ function SubjectTestPage() {
   const answeredCount = useMemo(() => questions.filter((q) => answers[q._id] != null).length, [questions, answers]);
   const unanswered = questions.length - answeredCount;
 
-  const choose = useCallback((qid, option) => setAnswers((prev) => ({ ...prev, [qid]: option })), []);
+  // A checked Tutor question is locked: its answer can't change.
+  const choose = useCallback((qid, option) => {
+    if (revealed[qid]) return;
+    setAnswers((prev) => ({ ...prev, [qid]: option }));
+  }, [revealed]);
+  const tutor = study === "tutor";
+  const checkedCount = Object.keys(revealed).length;
+  const rightCount = Object.values(revealed).filter((r) => r.isCorrect).length;
+  const checkAnswer = async () => {
+    if (!current || checking || revealed[current._id] || answers[current._id] == null || !sessionIdRef.current) return;
+    const qid = current._id;
+    setChecking(true);
+    setCheckError("");
+    try {
+      const res = await api.post(`/api/tests/${sessionIdRef.current}/check`, { questionId: qid, selectedAnswer: answers[qid] }, { _tokenType: "user" });
+      const r = res.data || {};
+      setRevealed((prev) => ({ ...prev, [qid]: r }));
+      if (r.selectedAnswer && r.selectedAnswer !== answers[qid]) setAnswers((prev) => ({ ...prev, [qid]: r.selectedAnswer }));
+    } catch (err) {
+      setCheckError(err?.data?.message || err?.response?.data?.message || "Couldn't check that answer. Check your connection and try again.");
+    } finally {
+      setChecking(false);
+    }
+  };
   const toggleFlag = () =>
     setFlagged((prev) => {
       const next = new Set(prev);
@@ -544,7 +581,11 @@ function SubjectTestPage() {
     else setSheet("finish");
   };
 
-  /* keyboard: A–F or 1–6 to answer, arrows to move */
+  /* keyboard: A–F or 1–6 to answer, arrows to move, Enter to check in Tutor mode */
+  const keyActions = useRef({});
+  useEffect(() => {
+    keyActions.current = { checkAnswer, goNext };
+  });
   useEffect(() => {
     if (phase !== "test" || sheet) return undefined;
     const onKey = (e) => {
@@ -556,12 +597,16 @@ function SubjectTestPage() {
       if (i >= 0 && i < current.options.length) {
         choose(current._id, current.options[i]);
         e.preventDefault();
+      } else if (e.key === "Enter" && tutor && !(e.target instanceof HTMLButtonElement)) {
+        if (revealed[current._id]) keyActions.current.goNext?.();
+        else keyActions.current.checkAnswer?.();
+        e.preventDefault();
       } else if (e.key === "ArrowRight" && index < questions.length - 1) setIndex(index + 1);
       else if (e.key === "ArrowLeft" && index > 0) setIndex(index - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, sheet, current, index, questions.length, choose]);
+  }, [phase, sheet, current, index, questions.length, choose, tutor, revealed]);
 
   /* perfect score celebration */
   const isPerfect = phase === "results" && result && !result.stopped && result.total > 0 && result.score === result.total;
@@ -591,6 +636,12 @@ function SubjectTestPage() {
       : meta.topicName || (meta.mode === "random" ? `Random mix · ${questions.length} questions` : "Full subject test");
   const subLabel = meta.mode === "challenge" ? [meta.subjectName, meta.topicName].filter(Boolean).join(" · ") : meta.mode === "review" ? "Questions due for review" : meta.mode === "retry" || meta.mode === "mistakes" ? "Only questions you got wrong" : meta.subjectName;
   const backToTopics = () => navigate(meta.subjectId ? `/subject/${meta.subjectId}/topics` : "/user");
+  // After a Tutor test: the same test again in Blind mode, which counts on the leaderboard.
+  const blindLink = meta.mode === "topic" && meta.topicId
+    ? `/test/topic/${meta.topicId}?study=blind`
+    : meta.mode === "random"
+      ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}&study=blind`
+      : meta.mode === "subject" ? `/test/subject/${meta.subjectId}?study=blind` : null;
   const retake = () => {
     if (meta.mode === "challenge") {
       // A challenge is answered once: practise the same topic as a normal test.
@@ -665,7 +716,7 @@ function SubjectTestPage() {
     };
     const p = pct(result.score, result.total);
     const change = result.previous ? p - pct(result.previous.score, result.previous.total) : null;
-    const countsForBoard = !result.stopped && !["retry", "mistakes", "review", "challenge"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
+    const countsForBoard = !tutor && !result.stopped && !["retry", "mistakes", "review", "challenge"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
     return (
       <div className="tt">
         <header className="tt-plain-top">
@@ -690,6 +741,12 @@ function SubjectTestPage() {
           )}
           {result.stopped && (
             <div className="rs-banner">You stopped this test, so it wasn't saved and doesn't count. Here are the corrections for the questions you answered.</div>
+          )}
+          {tutor && !result.stopped && (
+            <div className="rs-banner tutor" role="note">
+              <BookIcon size={18} />
+              <span><b>Tutor mode.</b> This score is saved to your results and Review, but it isn&apos;t on the leaderboard.</span>
+            </div>
           )}
 
           <section className="rs-card rs-score">
@@ -750,7 +807,7 @@ function SubjectTestPage() {
               <UiIcon name="share" size={18} /> Share my score
             </button>
           )}
-          {!result.stopped && result.resultId && ["subject", "topic", "random"].includes(meta.mode) && (
+          {!tutor && !result.stopped && result.resultId && ["subject", "topic", "random"].includes(meta.mode) && (
             <button type="button" className="st-btn st-btn-outline st-btn-lg sh-open" onClick={() => setChallengeOpen(true)}>
               <UiIcon name="swords" size={19} /> Challenge a classmate
             </button>
@@ -782,6 +839,11 @@ function SubjectTestPage() {
             <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={retake}>
               {meta.mode === "challenge" ? "Practise this topic" : meta.mode === "random" ? "New random mix" : meta.mode === "mistakes" ? "Practise my remaining mistakes" : meta.mode === "review" ? "Back to my review" : "Retake the whole test"}
             </button>
+            {tutor && blindLink && (
+              <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={() => navigate(blindLink)}>
+                <Svg size={17} stroke={2.2}>{I.clock}</Svg> Take it in Blind for the leaderboard
+              </button>
+            )}
             <button type="button" className="st-btn st-btn-text st-btn-lg" onClick={backToTopics}>Back to topics</button>
           </section>
           <AdSlot place="results" />
@@ -884,6 +946,8 @@ function SubjectTestPage() {
   const isFlagged = flagged.has(current._id);
   const low = timeLeft <= 60;
   const isLast = index === questions.length - 1;
+  const shown = tutor ? revealed[current._id] || null : null; // Tutor mode: this question's checked answer
+  const progressCount = tutor ? checkedCount : answeredCount;
 
   return (
     <div className="tt">
@@ -895,20 +959,34 @@ function SubjectTestPage() {
               <p>{testName}{subLabel && meta.mode !== "retry" && meta.topicName ? ` · ${subLabel}` : ""}</p>
               <h1>Question {index + 1} of {questions.length}</h1>
             </div>
-            <div className={`tt-timer${low ? " low" : ""}`} role="timer" aria-label={`${Math.floor(Math.max(0, timeLeft) / 60)} minutes ${Math.max(0, timeLeft) % 60} seconds left`}>
-              <Svg size={16} stroke={2.2}>{I.clock}</Svg>
-              {fmtClock(timeLeft)}
-            </div>
+            {tutor ? (
+              <div className="tt-timer tutor" title="Tutor mode: no timer">
+                <BookIcon size={16} />
+                Tutor
+              </div>
+            ) : (
+              <div className={`tt-timer${low ? " low" : ""}`} role="timer" aria-label={`${Math.floor(Math.max(0, timeLeft) / 60)} minutes ${Math.max(0, timeLeft) % 60} seconds left`}>
+                <Svg size={16} stroke={2.2}>{I.clock}</Svg>
+                {fmtClock(timeLeft)}
+              </div>
+            )}
           </div>
-          <div className="tt-progress" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={questions.length} aria-label={`${answeredCount} of ${questions.length} answered`}>
-            <div style={{ width: `${(answeredCount / questions.length) * 100}%` }} />
+          <div className="tt-progress" role="progressbar" aria-valuenow={progressCount} aria-valuemin={0} aria-valuemax={questions.length} aria-label={`${progressCount} of ${questions.length} ${tutor ? "checked" : "answered"}`}>
+            <div style={{ width: `${(progressCount / questions.length) * 100}%` }} />
           </div>
         </div>
       </header>
 
       <main className="tt-body">
         <div className="tt-tags">
-          <span className="tt-tag">{answeredCount} of {questions.length} answered</span>
+          {tutor ? (
+            <>
+              <span className="tt-tag">{checkedCount} of {questions.length} checked</span>
+              {checkedCount > 0 && <span className="tt-tag ok">{rightCount} right so far</span>}
+            </>
+          ) : (
+            <span className="tt-tag">{answeredCount} of {questions.length} answered</span>
+          )}
           {isFlagged && <span className="tt-tag flag">Flagged for review</span>}
           {resumed && saveState === "idle" && <span className="tt-tag ok">Welcome back, your answers are here</span>}
           {saveState === "saved" && <span className="tt-save">✓ Saved</span>}
@@ -917,16 +995,72 @@ function SubjectTestPage() {
         </div>
         <p className="tt-q">{current.questionText}</p>
         {current.hasImage && (images[current._id] ? <img className="tt-img" src={images[current._id]} alt={`Picture for question ${index + 1}`} /> : <div className="tt-img-wait">Loading picture…</div>)}
-        <fieldset className="tt-options">
-          <legend style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Choose one answer</legend>
-          {current.options.map((opt, i) => (
-            <button key={`${i}-${opt}`} type="button" className="tt-opt" aria-pressed={picked === opt} onClick={() => choose(current._id, opt)}>
-              <span className="tt-letter">{LETTERS[i]}</span>
-              <span style={{ flex: 1 }}>{opt}</span>
-            </button>
-          ))}
-        </fieldset>
-        <p className="tt-hint">Your answers save automatically. If you close the app, finish from your dashboard. Tip: press A–D to answer and the arrow keys to move.</p>
+        {shown ? (
+          <div className="tt-reveal" role="status">
+            <div className="rs-stack" style={{ gap: 8 }}>
+              {current.options.map((opt, i) => {
+                const isRight = opt === shown.correctAnswer;
+                const isMine = opt === shown.selectedAnswer;
+                return (
+                  <div key={`${i}-${opt}`} className={`rv-opt ${isRight ? "right" : isMine ? "wrong" : ""}`}>
+                    <div className="rv-opt-line">
+                      <span className="rv-dot" aria-hidden="true">{isRight ? "✓" : isMine ? "✕" : LETTERS[i]}</span>
+                      <span style={{ fontWeight: isRight || isMine ? 600 : 500 }}>
+                        {opt}
+                        {isRight && <span className="rv-who">{isMine ? " · your answer" : " · correct"}</span>}
+                        {isMine && !isRight && <span className="rv-who"> · your answer</span>}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className={`tt-verdict ${shown.isCorrect ? "ok" : "bad"}`}>
+              {shown.isCorrect ? "Correct!" : `Not quite. The answer is ${LETTERS[current.options.indexOf(shown.correctAnswer)] || "shown in green"}.`}
+            </p>
+            {shown.explanation && (
+              <div className="rv-expl">
+                <strong>Explanation</strong>
+                {shown.explanation}
+              </div>
+            )}
+            <div className="rv-report">
+              {reported.has(current._id) ? (
+                <span>✓ Thanks, you reported this question. We&apos;ll check it.</span>
+              ) : (
+                <button type="button" className="st-btn st-btn-text" onClick={() => setReportFor(current)}>
+                  Something wrong with this question? Report it
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <fieldset className="tt-options">
+            <legend style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Choose one answer</legend>
+            {current.options.map((opt, i) => (
+              <button key={`${i}-${opt}`} type="button" className="tt-opt" aria-pressed={picked === opt} onClick={() => choose(current._id, opt)}>
+                <span className="tt-letter">{LETTERS[i]}</span>
+                <span style={{ flex: 1 }}>{opt}</span>
+              </button>
+            ))}
+          </fieldset>
+        )}
+        {checkError && <p className="tt-check-err" role="alert">{checkError}</p>}
+        {tutor ? (
+          !shown && <p className="tt-hint">Pick an answer, then Check answer to see if you&apos;re right. Your progress saves automatically. Tip: press A–D to answer and Enter to check.</p>
+        ) : (
+          <p className="tt-hint">Your answers save automatically. If you close the app, finish from your dashboard. Tip: press A–D to answer and the arrow keys to move.</p>
+        )}
+        {reportFor && (
+          <ReportSheet
+            question={reportFor}
+            onClose={() => setReportFor(null)}
+            onSent={(id) => {
+              setReported((prev) => new Set(prev).add(id));
+              setReportFor(null);
+            }}
+          />
+        )}
       </main>
 
       <footer className="tt-foot">
@@ -934,23 +1068,33 @@ function SubjectTestPage() {
           <button type="button" className="tt-sq" aria-pressed={isFlagged} aria-label={isFlagged ? "Remove flag" : "Flag question for review"} onClick={toggleFlag}><Svg>{I.flag}</Svg></button>
           <button type="button" className="tt-sq" aria-label="Show all questions" onClick={() => setSheet("grid")}><Svg>{I.grid}</Svg></button>
           <button type="button" className="tt-sq" aria-label="Previous question" disabled={index === 0} onClick={() => setIndex(index - 1)}><Svg>{I.back}</Svg></button>
-          <button type="button" className={`tt-next${isLast ? " finish" : ""}`} onClick={goNext}>
-            {isLast ? "Finish test" : "Next"}
-            <Svg size={18} stroke={2.2}>{isLast ? I.check : I.next}</Svg>
-          </button>
+          {tutor && !shown ? (
+            <button type="button" className="tt-next" disabled={picked == null || checking} onClick={checkAnswer}>
+              {checking ? "Checking…" : "Check answer"}
+            </button>
+          ) : (
+            <button type="button" className={`tt-next${isLast ? " finish" : ""}`} onClick={goNext}>
+              {isLast ? "Finish test" : tutor ? "Next question" : "Next"}
+              <Svg size={18} stroke={2.2}>{isLast ? I.check : I.next}</Svg>
+            </button>
+          )}
         </div>
       </footer>
 
       {sheet === "grid" && (
         <Sheet title="All questions" onClose={() => setSheet(null)}>
-          <div className="tt-legend"><span className="l-ans">Answered</span><span className="l-flag">Flagged</span><span className="l-open">Not answered</span></div>
+          {tutor ? (
+            <div className="tt-legend"><span className="l-right">Right</span><span className="l-wrong">Wrong</span><span className="l-ans">Answered, not checked</span><span className="l-open">Not answered</span></div>
+          ) : (
+            <div className="tt-legend"><span className="l-ans">Answered</span><span className="l-flag">Flagged</span><span className="l-open">Not answered</span></div>
+          )}
           <div className="tt-grid">
             {questions.map((q, i) => (
               <button
                 key={q._id}
                 type="button"
-                className={`tt-cell${answers[q._id] != null ? " ans" : ""}${flagged.has(q._id) ? " flag" : ""}${i === index ? " current" : ""}`}
-                aria-label={`Go to question ${i + 1}`}
+                className={`tt-cell${revealed[q._id] ? (revealed[q._id].isCorrect ? " right" : " wrong") : answers[q._id] != null ? " ans" : ""}${flagged.has(q._id) ? " flag" : ""}${i === index ? " current" : ""}`}
+                aria-label={`Go to question ${i + 1}${revealed[q._id] ? (revealed[q._id].isCorrect ? ", right" : ", wrong") : ""}`}
                 onClick={() => {
                   setIndex(i);
                   setSheet(null);
@@ -995,7 +1139,9 @@ function SubjectTestPage() {
 
       {sheet === "exit" && (
         <Sheet title="Leave this test?" onClose={() => setSheet(null)}>
-          <p>Your answers are saved. You can come back and finish from your dashboard, but the timer keeps running ({fmtClock(timeLeft)} left).</p>
+          <p>{tutor
+            ? "Your answers are saved. You can come back and finish from your dashboard today."
+            : `Your answers are saved. You can come back and finish from your dashboard, but the timer keeps running (${fmtClock(timeLeft)} left).`}</p>
           <div className="tt-sheet-actions">
             <button type="button" className="st-btn st-btn-lg" onClick={() => setSheet(null)}>Keep going</button>
             <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={saveAndLeave}>Leave and finish later</button>

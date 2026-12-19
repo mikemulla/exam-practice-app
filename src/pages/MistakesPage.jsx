@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
+import { StudyModeSwitch } from "../components/StudyMode";
+import { useStudyMode } from "../lib/studyMode";
 import AdSlot from "../components/AdSlot";
 import "../styles/dashboard.css";
 import "../styles/student.css";
@@ -20,6 +22,7 @@ export default function MistakesPage() {
   const [data, setData] = useState(null);
   const [review, setReview] = useState(null);
   const [openedAt] = useState(() => Date.now());
+  const [study, setStudy] = useStudyMode(); // Blind or Tutor for reviews and mistake practice
   const [error, setError] = useState("");
   const [subject, setSubject] = useState("all");
   const [shown, setShown] = useState(20);
@@ -48,6 +51,8 @@ export default function MistakesPage() {
           <h1 className="st-h1">Review</h1>
           <p className="st-sub">Questions you got wrong come back after 1 day, then 3, then 7, until they stick.</p>
         </div>
+
+        <StudyModeSwitch mode={study} onChange={setStudy} title="How do you want to review?" />
 
         {review && (
           <section className="rvw-due" aria-label="Due today">
