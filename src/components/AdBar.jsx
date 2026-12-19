@@ -6,7 +6,7 @@ import "../styles/ads.css";
 const FRAME_ORIGIN = new URL(ADS.frame).origin;
 const PHONE = "(max-width: 768px)";
 
-function usePhone() {
+function usePhone() { // phones get the 320 x 50 bar, computers the 728 x 90 banner
   return useSyncExternalStore(
     (l) => {
       if (typeof window === "undefined" || !window.matchMedia) return () => {};
@@ -35,35 +35,42 @@ function useTyping() {
 }
 
 /*
-  The phone ad bar: a 320 x 50 banner pinned to the bottom of the screen, on phones only.
+  The ad bar pinned to the bottom of the screen: a 320 x 50 banner on phones, the 728 x 90 banner on computers.
   Put it on browsing pages (dashboard, subject page, Review, Essays). Never on a test or results page.
+  On phones it needs the 320 x 50 key in public/frame/unit.html; without it phones simply show no bar.
   It stays hidden until an ad has actually shown, slides away while another ad box is on screen
-  or the student is typing, and never shows to students who paid to remove ads.
+  or the student is typing on a phone, and never shows to students who paid to remove ads.
   While it shows, <html> gets the class bmb-bar-on, which lifts Bo's button above it (ads.css).
 */
 export default function AdBar() {
-  const s = useAdStatus();
   const phone = usePhone();
+  const unit = phone ? UNITS.bar : UNITS.wide;
+  // A new screen size (a phone turned sideways, a window resized) loads the other unit from scratch.
+  return unit ? <Bar key={unit.name} unit={unit} /> : null;
+}
+
+function Bar({ unit }) {
+  const s = useAdStatus();
   const typing = useTyping();
   const boxInView = useBoxInView();
   const frame = useRef(null);
   const [state, setState] = useState("loading");
   const [loadedAt, setLoadedAt] = useState(0);
-  const unit = UNITS.bar;
-  const active = Boolean(unit) && adsShown() && phone && s.ready && !s.adFree && state !== "empty";
-  const showing = active && state === "filled" && !boxInView && !typing;
+  const active = adsShown() && s.ready && !s.adFree && state !== "empty";
+  // Phones hide it while the keyboard is up; on a computer typing doesn't cover anything.
+  const showing = active && state === "filled" && !boxInView && !(typing && unit.name === "bar");
 
   useEffect(() => {
     if (!active) return undefined;
     const onMessage = (e) => {
       if (e.origin !== FRAME_ORIGIN || e.source !== frame.current?.contentWindow) return;
       const d = e.data || {};
-      if (d.unit !== "bar" || (d.bamboAd !== "filled" && d.bamboAd !== "empty")) return;
+      if (d.unit !== unit.name || (d.bamboAd !== "filled" && d.bamboAd !== "empty")) return;
       setState(d.bamboAd);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [active]);
+  }, [active, unit.name]);
 
   // No answer within 12 s of the frame loading counts as no ad.
   useEffect(() => {
@@ -88,7 +95,7 @@ export default function AdBar() {
       <iframe
         ref={frame}
         title="Advertisement"
-        src={`${ADS.frame}#bar`}
+        src={`${ADS.frame}#${unit.name}`}
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         width={unit.width}
         height={unit.height}

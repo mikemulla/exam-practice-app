@@ -9,7 +9,7 @@ import api from "./api";
   a separate address from the app, so ads can't read students' logins, and they still work
   (Adsterra needs cookies, which a locked srcdoc box can't give it).
   The app shows that page in a box and picks the unit with #wide, #box, #native or #bar.
-  #bar is the thin 320 x 50 strip pinned to the bottom of phone screens (components/AdBar.jsx).
+  The bar pinned to the bottom of the screen (components/AdBar.jsx) uses #bar (320 x 50) on phones and #wide on computers.
 */
 export const ADS = {
   // On: ad boxes show on the dashboard, hubs and results (never inside a running test).
@@ -27,7 +27,7 @@ export const UNITS = {
   wide: { name: "wide", type: "banner", width: 728, height: 90 },
   box: { name: "box", type: "banner", width: 300, height: 250 },
   native: { name: "native", type: "native", height: 300 },
-  // The phone bar. Needs its own 320 x 50 banner key in public/frame/unit.html; until then it never shows.
+  // The bar on phones. Needs its own 320 x 50 banner key in public/frame/unit.html; until then phones show no bar.
   bar: { name: "bar", type: "banner", width: 320, height: 50 },
 };
 

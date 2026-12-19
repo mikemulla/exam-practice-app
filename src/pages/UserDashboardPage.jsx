@@ -10,7 +10,6 @@ import { ReminderDailyModal } from "../components/DailyReminder";
 import InviteCard from "../components/InviteCard";
 import { ClassRepHero, ClassRepModal } from "../components/ClassRepAsk";
 import { useClassRep } from "../lib/classRep";
-import AdSlot from "../components/AdSlot";
 import AdBar from "../components/AdBar";
 import { consultantPhoto } from "../lib/consultants";
 import "../styles/student.css";
@@ -557,9 +556,6 @@ export default function UserDashboardPage() {
                 </button>
               </div>
             </section>
-
-            {/* After Your subjects, where students scroll to pick a subject (was at the very bottom). */}
-            <AdSlot place="dashboard" />
 
             <section className="db-grid-2-wide" aria-label="How you're doing">
               <div className="db-card">
