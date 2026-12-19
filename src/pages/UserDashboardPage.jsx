@@ -8,6 +8,8 @@ import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
 import { ReminderDailyModal } from "../components/DailyReminder";
 import InviteCard from "../components/InviteCard";
+import { ClassRepHero, ClassRepModal } from "../components/ClassRepAsk";
+import { useClassRep } from "../lib/classRep";
 import AdSlot from "../components/AdSlot";
 import { consultantPhoto } from "../lib/consultants";
 import "../styles/student.css";
@@ -184,6 +186,7 @@ export default function UserDashboardPage() {
   const [invites, setInvites] = useState(null); // from the invite strip: AI tutor balance for the ribbon
   const [clerking, setClerking] = useState(null);
   const [insight, setInsight] = useState("tests"); // "tests" | "badges"
+  const classRep = useClassRep(); // no subjects for this course and level yet: ask for the course rep
   const [badgePopup, setBadgePopup] = useState(() => {
     try {
       const stored = sessionStorage.getItem("newBadge");
@@ -356,10 +359,8 @@ export default function UserDashboardPage() {
     });
   }
   if (plan.length === 0) {
-    plan.push(
-      { tone: "blue", icon: "grid", title: "Choose a subject", note: "Pick a subject and start a topic test", to: "/user" },
-      { tone: "green", icon: "book", title: "Try the free sample questions", note: "10 worked questions with explanations", to: "/sample-questions" },
-    );
+    if (!classRep.needed) plan.push({ tone: "blue", icon: "grid", title: "Choose a subject", note: "Pick a subject and start a topic test", to: "/user" });
+    plan.push({ tone: "green", icon: "book", title: "Try the free sample questions", note: "10 worked questions with explanations", to: "/sample-questions" });
   }
 
   return (
@@ -442,6 +443,8 @@ export default function UserDashboardPage() {
                       </button>
                     </div>
                   </>
+                ) : classRep.needed ? (
+                  <ClassRepHero rep={classRep} />
                 ) : latest ? (
                   <>
                     <p className="db-hero-label">Pick up where you left off</p>
@@ -505,7 +508,7 @@ export default function UserDashboardPage() {
                   <button type="button" className="db-link" onClick={() => navigate("/user")}>See all →</button>
                 </div>
                 {subjectCards.length === 0 ? (
-                  <p className="db-small">No subjects for your course and level yet. You can request one from the account menu.</p>
+                  <p className="db-small">{classRep.needed ? "Your subjects will appear here once they're added." : "No subjects for your course and level yet. You can request one from the account menu."}</p>
                 ) : (
                   <div className="db-subject-grid">
                     {subjectCards.slice(0, 4).map((s) => {
@@ -696,7 +699,9 @@ export default function UserDashboardPage() {
       </main>
 
       {tourOpen && <OnboardingTour onDone={finishTour} />}
-      <ReminderDailyModal blocked={tourOpen || Boolean(badgePopup)} skipToday={tourOpen} streak={summary.streak} />
+      {classRep.ready && (classRep.needed
+        ? <ClassRepModal rep={classRep} firstName={userInfo.fullName ? firstName : ""} blocked={tourOpen || Boolean(badgePopup)} />
+        : <ReminderDailyModal blocked={tourOpen || Boolean(badgePopup)} skipToday={tourOpen} streak={summary.streak} />)}
 
       {badgePopup && !tourOpen && (
         <div className="db-toast" role="status">

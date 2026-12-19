@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AdminLayout from "../components/AdminLayout";
 import api from "../lib/api";
 import { ADMIN, errorText, fmtDate, timeAgo, initials, num } from "../lib/adminKit";
+import AdminClassLeads from "../components/AdminClassLeads";
 
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -67,6 +68,7 @@ export default function AdminGrowthPage() {
   return (
     <AdminLayout title="Invites & challenges" subtitle={`Students who join with a classmate's link get +${data?.reward || 20} AI tutor questions each once they finish their first test. Challenges send the same test to classmates.`}>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <AdminClassLeads />
         {error && <div className="adm-note bad">{error}</div>}
         {!data && !error && <div className="adm-card"><p className="adm-empty">Loading…</p></div>}
 
