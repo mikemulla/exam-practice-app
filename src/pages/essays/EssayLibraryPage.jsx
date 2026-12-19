@@ -166,9 +166,9 @@ export default function EssayLibraryPage() {
           <section className="es-card es-credits">
             <img src={boExplain} alt="" width="56" height="56" />
             <div>
-              <h2>Bo credits</h2>
+              <h2>AI credits</h2>
               <p>{creditsLine(data.credits)}{data.credits.left > 0 ? ". Shared with the AI tutor in Review." : ""}</p>
-              {data.credits.left < 1 && <p>They come back tomorrow. <a href="/user-dashboard#invite">Invite a classmate</a> and you both get 20 more.</p>}
+              {data.credits.left < 1 && <p>Free credits come back tomorrow. <a href="/credits">Buy more credits</a>, or <a href="/user-dashboard#invite">invite a classmate</a> and you both get 3.</p>}
             </div>
           </section>
           <section className="es-card">

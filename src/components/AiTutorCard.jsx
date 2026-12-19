@@ -40,7 +40,7 @@ export default function AiTutorCard({ missed, onStart }) {
           Review my {missed === 1 ? "mistake" : `${missed} mistakes`} with Dr. Bo
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
-        <small className="drbo-results-foot">Invite a classmate from your dashboard for +20 bonus Dr. Bo tutor questions each</small>
+        <small className="drbo-results-foot">Need more Dr. Bo questions? <a href="/credits">Buy AI credits</a>, or invite a classmate and you both get 3.</small>
       </div>
     </section>
   );

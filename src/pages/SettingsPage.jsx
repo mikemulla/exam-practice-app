@@ -131,6 +131,7 @@ export default function SettingsPage() {
         </section>
 
         <AdFreeRow onOpen={() => navigate("/ad-free")} />
+        <CreditsRow onOpen={() => navigate("/credits")} />
 
         <section className="st-panel" aria-labelledby="em">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
@@ -149,6 +150,31 @@ export default function SettingsPage() {
         <div><button type="button" className="st-btn st-btn-text" onClick={() => navigate("/user-dashboard")}>← Back to dashboard</button></div>
       </main>
     </div>
+  );
+}
+
+// AI credits: what's left, and a way to buy more.
+function CreditsRow({ onOpen }) {
+  const [c, setC] = useState(null);
+  useEffect(() => {
+    let live = true;
+    api.get("/api/billing/credits", { _tokenType: "user" }).then((r) => live && setC(r.data)).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  if (!c) return null;
+  const k = c.credits;
+  return (
+    <section className="st-panel" aria-labelledby="credits">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <h2 id="credits" className="db-h2" style={{ margin: 0 }}>AI credits</h2>
+          <p className="db-small" style={{ margin: "4px 0 0" }}>
+            {k.left} left: {k.leftToday} of {k.dailyLimit} free today, {k.bonus} bonus. For the AI tutor and Bo on essays.
+          </p>
+        </div>
+        {c.payments && <button type="button" className="st-btn" onClick={onOpen}>Buy credits</button>}
+      </div>
+    </section>
   );
 }
 

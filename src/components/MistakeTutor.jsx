@@ -231,7 +231,7 @@ export default function MistakeTutor({
           {error && (
             <div role="alert" className="mistake-tutor__error">
               <p>{error}</p>
-              {outOfQuestions && <p><a href="/user-dashboard#invite">Get your invite link for +20 bonus questions</a></p>}
+              {outOfQuestions && <p><a href="/credits">Buy AI credits</a> · or <a href="/user-dashboard#invite">invite a classmate</a> and you both get 3</p>}
               <div className="mistake-tutor__actions">
                 {pendingRef.current && <button type="button" disabled={busy} onClick={() => send()}>Retry reply</button>}
                 <button type="button" disabled={busy} onClick={load}>Reload conversation</button>

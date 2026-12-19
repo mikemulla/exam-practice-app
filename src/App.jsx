@@ -60,6 +60,7 @@ const AnatomyViewer = lazy(() => import("./anatomy/AnatomyViewer")); // fetal de
 const UsmleApp = lazy(() => import("./pages/usmle/UsmleApp")); // Clinical ▾ → USMLE preparation
 const AdminUsmlePage = lazy(() => import("./pages/AdminUsmlePage")); // Admin → USMLE preparation
 const AdFreePage = lazy(() => import("./pages/AdFreePage")); // ₦1,000 for 30 days without ads
+const CreditsPage = lazy(() => import("./pages/CreditsPage")); // buy AI credits (tutor and Bo on essays)
 const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage")); // Admin → Payments
 const AdminSupportPage = lazy(() => import("./pages/AdminSupportPage")); // Admin → Support chats
 const EssayApp = lazy(() => import("./pages/essays/EssayApp")); // Study ▾ → Essay past questions
@@ -119,6 +120,16 @@ export function AppRoutes() {
             <ProtectedUserRoute>
               <Suspense fallback={<BamboLoader message="Opening" />}>
                 <AdFreePage />
+              </Suspense>
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/credits"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader message="Opening" />}>
+                <CreditsPage />
               </Suspense>
             </ProtectedUserRoute>
           }

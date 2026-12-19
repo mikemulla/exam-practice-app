@@ -388,7 +388,7 @@ export default function UserDashboardPage() {
                 <button type="button" className="db-kpi" onClick={() => setTab("leaderboard")} title="Leaderboard this month">
                   <small>Class rank</small><b className="blue">{rank?.me?.rank ? `#${rank.me.rank}` : "–"}</b>
                 </button>
-                <div className="db-kpi" title={invites?.tutor ? `${invites.tutor.leftToday} today${invites.tutor.bonus ? ` + ${invites.tutor.bonus} invite bonus` : ""}` : "AI tutor questions"}>
+                <div className="db-kpi" title={invites?.tutor ? `${invites.tutor.leftToday} today${invites.tutor.bonus ? ` + ${invites.tutor.bonus} bonus` : ""}` : "AI tutor questions"}>
                   <small>AI tutor</small><b className="green">{invites?.tutor ? `${invites.tutor.leftToday + invites.tutor.bonus} left` : "–"}</b>
                 </div>
               </div>

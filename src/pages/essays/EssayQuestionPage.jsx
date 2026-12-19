@@ -159,7 +159,7 @@ export default function EssayQuestionPage({ id }) {
               )}
             </div>
             {!canCheck && points.trim() && <p className="es-hint">Write a few more words, then Bo can check them.</p>}
-            {credits.left < 1 && <p className="es-hint">You&apos;ve used today&apos;s Bo credits. They come back tomorrow, or <a href="/user-dashboard#invite">invite a classmate</a> and you both get 20 more.</p>}
+            {credits.left < 1 && <p className="es-hint">You&apos;ve used today&apos;s AI credits. They come back tomorrow, or <a href="/credits">buy more credits</a>. Invite a classmate and you both get 3.</p>}
             {checkErr && <p className="es-error" role="alert">{checkErr}</p>}
             {progress.check && <CheckResult check={progress.check} stale={progress.check.answer !== points.trim()} />}
           </section>
@@ -310,7 +310,7 @@ function BoPanel({ id, q, progress, credits, onChange, onClose }) {
           <div className="es-bo-locked">
             <p>{TABS.find(([k]) => k === tab)[2]}</p>
             {out ? (
-              <p className="es-hint">You&apos;ve used today&apos;s Bo credits. They come back tomorrow, or <a href="/user-dashboard#invite">invite a classmate</a> and you both get 20 more. The detailed answer stays free.</p>
+              <p className="es-hint">You&apos;ve used today&apos;s AI credits. They come back tomorrow, or <a href="/credits">buy more credits</a>. The detailed answer stays free.</p>
             ) : (
               <button type="button" className="st-btn" onClick={open} disabled={Boolean(busy)}>Use 1 credit</button>
             )}
@@ -340,7 +340,7 @@ function BoPanel({ id, q, progress, credits, onChange, onClose }) {
       </div>
 
       <p className="es-bo-foot">
-        Each explanation, follow-up or check uses 1 Bo credit: {creditsLine(credits).replace(/\.$/, "")}. Opening one you&apos;ve already used is free. Bo can make mistakes, so the detailed answer comes first.
+        Each explanation, follow-up or check uses 1 AI credit: {creditsLine(credits).replace(/\.$/, "")}. Opening one you&apos;ve already used is free. Bo can make mistakes, so the detailed answer comes first.
       </p>
     </div>
   );

@@ -58,6 +58,18 @@ body.dark-mode .af-status.ok { background: rgba(22,163,74,.14); color: #86efac; 
 body.dark-mode .af-status.wait { background: rgba(234,179,8,.12); color: #fde68a; border-color: rgba(253,230,138,.3); }
 body.dark-mode .af-status.bad { background: rgba(220,38,38,.14); color: #fca5a5; border-color: rgba(252,165,165,.3); }
 .af-fine { margin: 0; font-size: 13px; color: var(--text-secondary, #6b7280); line-height: 1.55; }
+
+/* AI credits page (pages/CreditsPage.jsx) */
+.cr-split { font-size: 14px; }
+.cr-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cr-pack { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 16px; background: var(--bg-secondary, #fff); }
+.cr-pack.best { border: 2px solid var(--button-primary, #185fa5); }
+.cr-pack b { font-size: 22px; }
+.cr-price { font-size: 28px; font-weight: 800; }
+.cr-pack small { color: var(--text-secondary, #6b7280); font-size: 13px; }
+.cr-pack .st-btn { margin-top: 6px; justify-content: center; }
+.cr-best { position: absolute; top: -11px; right: 14px; padding: 3px 10px; border-radius: 999px; background: var(--button-primary, #185fa5); color: #fff; font-size: 12px; font-weight: 700; }
+@media (max-width: 520px) { .cr-packs { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
   .af-card { padding: 18px; }
   .af-hero h1 { font-size: 22px; }

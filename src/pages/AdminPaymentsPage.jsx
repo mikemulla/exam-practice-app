@@ -27,11 +27,11 @@ export default function AdminPaymentsPage() {
     { label: "Paid this month", value: naira(t.thisMonthNaira), note: `${num(t.thisMonthCount)} payment${t.thisMonthCount === 1 ? "" : "s"}` },
     { label: "Paid all time", value: naira(t.revenueNaira), note: `about ${naira(t.afterFeesNaira)} after Paystack fees` },
     { label: "Students ad-free now", value: num(t.activeAdFree), note: `${naira(data.priceNaira)} for ${data.periodDays} days` },
-    { label: "Payments", value: num(t.paidCount), note: "completed" },
+    { label: "Payments", value: num(t.paidCount), note: `${num(t.creditsSold || 0)} AI credits sold` },
   ] : [];
 
   return (
-    <AdminLayout title="Payments" subtitle="Students pay on Paystack to remove ads for 30 days. Money settles to your bank from Paystack, usually the next working day.">
+    <AdminLayout title="Payments" subtitle="Students pay on Paystack to remove ads for 30 days or to buy AI credits. Money settles to your bank from Paystack, usually the next working day.">
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {error && <div className="adm-note bad">{error}</div>}
         {!data && !error && <div className="adm-card"><p className="adm-empty">Loading…</p></div>}
@@ -62,7 +62,7 @@ export default function AdminPaymentsPage() {
               {data.list.length === 0 ? <p className="adm-empty">No payments yet.</p> : (
                 <div className="adm-table-wrap">
                   <table className="adm-table">
-                    <thead><tr><th>Student</th><th className="num">Amount</th><th>Status</th><th className="nowrap">Paid with</th><th className="nowrap">Date</th><th className="nowrap">Ad-free until</th><th>Reference</th></tr></thead>
+                    <thead><tr><th>Student</th><th>For</th><th className="num">Amount</th><th>Status</th><th className="nowrap">Paid with</th><th className="nowrap">Date</th><th className="nowrap">Ad-free until</th><th>Reference</th></tr></thead>
                     <tbody>
                       {data.list.map((p) => (
                         <tr key={p.id}>
@@ -72,6 +72,7 @@ export default function AdminPaymentsPage() {
                               <span><b>{p.user.name || "Unknown"}</b><small className="adm-sub">{p.user.email}</small></span>
                             </div>
                           </td>
+                          <td className="nowrap">{p.purpose === "ai_credits" ? `${num(p.credits)} AI credits` : "Ad-free 30 days"}</td>
                           <td className="num"><b>{naira(p.amountNaira)}</b></td>
                           <td className="nowrap">
                             <span className={`ap-status ${p.status}`} title={p.failReason || undefined}>{STATUS[p.status] || p.status}</span>

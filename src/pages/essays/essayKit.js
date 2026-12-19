@@ -7,7 +7,7 @@ export const marksText = (m) => (m == null ? "" : `${m} mark${m === 1 ? "" : "s"
 // "14 left today" style line for the credits shared with the AI tutor.
 export function creditsLine(c) {
   if (!c) return "";
-  if (c.left < 1) return "You've used today's Bo credits.";
+  if (c.left < 1) return "You've used today's AI credits.";
   const today = `${c.leftToday} of ${c.dailyLimit} left today`;
-  return c.bonus > 0 ? `${today}, plus ${c.bonus} invite credit${c.bonus === 1 ? "" : "s"}` : today;
+  return c.bonus > 0 ? `${today}, plus ${c.bonus} bonus credit${c.bonus === 1 ? "" : "s"}` : today;
 }
