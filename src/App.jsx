@@ -57,8 +57,6 @@ import { AnatomyNotesIndex, AnatomyNotesRegion } from "./anatomy/AnatomyNotesPag
 import SupportChat from "./components/SupportChat"; // floating help chat on student pages
 const AnatomyLibraryPage = lazy(() => import("./anatomy/AnatomyLibraryPage"));
 const RegionViewer = lazy(() => import("./anatomy/RegionViewer"));
-const KneeJointViewer = lazy(() => import("./anatomy/KneeJointViewer")); // By joint prototype: knee ligaments + menisci
-const JointViewer = lazy(() => import("./anatomy/JointViewer")); // By joint: elbow, ankle, shoulder, hip, wrist
 const AnatomyViewer = lazy(() => import("./anatomy/AnatomyViewer")); // fetal development viewer
 const UsmleApp = lazy(() => import("./pages/usmle/UsmleApp")); // Clinical ▾ → USMLE preparation
 const AdminUsmlePage = lazy(() => import("./pages/AdminUsmlePage")); // Admin → USMLE preparation
@@ -185,34 +183,6 @@ export function AppRoutes() {
               <AnatomyLibraryPage />
             </Suspense>
           }
-        />
-        <Route
-          path="/anatomy/knee"
-          element={
-            <Suspense fallback={<BamboLoader />}>
-              <KneeJointViewer />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/anatomy/elbow"
-          element={<Suspense fallback={<BamboLoader />}><JointViewer jointSlug="elbow" /></Suspense>}
-        />
-        <Route
-          path="/anatomy/ankle"
-          element={<Suspense fallback={<BamboLoader />}><JointViewer jointSlug="ankle" /></Suspense>}
-        />
-        <Route
-          path="/anatomy/shoulder"
-          element={<Suspense fallback={<BamboLoader />}><JointViewer jointSlug="shoulder" /></Suspense>}
-        />
-        <Route
-          path="/anatomy/hip"
-          element={<Suspense fallback={<BamboLoader />}><JointViewer jointSlug="hip" /></Suspense>}
-        />
-        <Route
-          path="/anatomy/wrist"
-          element={<Suspense fallback={<BamboLoader />}><JointViewer jointSlug="wrist" /></Suspense>}
         />
         <Route
           path="/anatomy/:region"
