@@ -122,7 +122,7 @@
 
 .set-divider {
   height: 1px;
-  background: var(--border, rgba(15, 39, 71, 0.1));
+  background: var(--border-color, rgba(15, 39, 71, 0.1));
   margin: 16px 0;
 }
 
@@ -152,12 +152,24 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--border-strong, #cbd5e1);
-  background: var(--surface, #ffffff);
-  color: inherit;
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: var(--bg-secondary, #ffffff);
+  color: var(--text-primary, #0f2747);
   font-size: 14px;
   font-weight: 600;
   margin-top: 8px;
+}
+
+.set-select option {
+  background: var(--bg-secondary, #ffffff);
+  color: var(--text-primary, #0f2747);
+}
+
+body.dark-mode .set-select,
+body.dark-mode .set-select option {
+  background: #132238;
+  color: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 .set-warn {
@@ -175,6 +187,12 @@
   font-weight: 500;
 }
 
+body.dark-mode .set-warn {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.38);
+  color: #fde68a;
+}
+
 .set-warn-icon {
   flex-shrink: 0;
   font-size: 14px;
@@ -183,8 +201,9 @@
 
 .set-confirm {
   margin-top: 12px;
-  border: 1px solid var(--border-strong, #cbd5e1);
+  border: 1px solid var(--border-color, #cbd5e1);
   background: var(--surface-alt, #f8fafc);
+  color: var(--text-primary, #0f2747);
   border-radius: 12px;
   padding: 14px;
   display: flex;
@@ -215,11 +234,12 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid var(--border-color, #e2e8f0);
   background: var(--surface-alt, #f1f5f9);
+  color: var(--text-primary, #0f2747);
   font-size: 14px;
   font-weight: 600;
-  opacity: 0.78;
+  opacity: 0.85;
 }
 
 .set-undo {
