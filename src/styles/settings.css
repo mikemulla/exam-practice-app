@@ -1,0 +1,264 @@
+/* Redesigned Settings Page — grouped profile, academic (incl. once-a-year course change), plan & notifications */
+.set-wrap {
+  max-width: 960px !important;
+  gap: 16px;
+}
+
+.set-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.set-note {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #9fd8b8;
+  background: #effaf3;
+  color: #14653b;
+}
+
+.set-note.err {
+  border-color: #f3b4a8;
+  background: #fff4f1;
+  color: #9b2c16;
+}
+
+/* Profile hero strip */
+.set-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.set-hero-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.set-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #185fa5;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.set-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.set-email {
+  margin: 2px 0 0;
+  font-size: 13px;
+  opacity: 0.72;
+  overflow-wrap: anywhere;
+}
+
+.set-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #185fa5;
+  background: rgba(24, 95, 165, 0.1);
+  border-radius: 999px;
+  padding: 6px 13px;
+  white-space: nowrap;
+}
+
+/* 2-column desktop grid */
+.set-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .set-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+  }
+}
+
+.set-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.set-kicker {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.set-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.set-row-top {
+  align-items: flex-start;
+}
+
+.set-divider {
+  height: 1px;
+  background: var(--border, rgba(15, 39, 71, 0.1));
+  margin: 16px 0;
+}
+
+.set-level-badge {
+  font-weight: 800;
+  font-size: 24px;
+  color: #185fa5;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.set-new {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #185fa5;
+  background: rgba(24, 95, 165, 0.1);
+  border-radius: 999px;
+  padding: 2px 7px;
+  vertical-align: middle;
+}
+
+.set-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  background: var(--surface, #ffffff);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.set-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.set-warn-icon {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.set-confirm {
+  margin-top: 12px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  background: var(--surface-alt, #f8fafc);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.set-confirm ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.set-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.set-locked {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface-alt, #f1f5f9);
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.set-undo {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface-alt, #f8fafc);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+/* Credits bar */
+.set-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(24, 95, 165, 0.14);
+  overflow: hidden;
+  margin: 6px 0 5px;
+}
+
+.set-bar > span {
+  display: block;
+  height: 100%;
+  background: #185fa5;
+  border-radius: inherit;
+}
+
+.set-full {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* Remove extra panel chrome inside ReminderSetting when grouped inside Notifications */
+.set-notif-inner .st-panel {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
