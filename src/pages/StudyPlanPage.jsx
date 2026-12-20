@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StudentHeader from "../components/StudentHeader";
+import AdBar from "../components/AdBar";
 import { reminderState, turnOnReminders, turnOffReminders } from "../lib/push";
 import BamboLoader from "../components/BamboLoader";
 import {
   getPlan, getMonth, getPlanSubjects, addExam, updateExam, deleteExam, tickTask, catchUp, pinTopic, unpinTopic, saveReminders,
-  longDate, shortDate, daysText, dayDate, saveToCalendar,
+  longDate, shortDate, daysText, dayDate, calendarHref,
 } from "../lib/studyPlan";
 import "../styles/dashboard.css";
 import "../styles/student.css";
@@ -136,7 +137,7 @@ export default function StudyPlanPage() {
             )}
             <div className="sp-hero-actions">
               <button type="button" className="db-btn-white" onClick={() => setForm({ exam })}>Edit exam</button>
-              <button type="button" className="sp-btn-ghost" onClick={() => saveToCalendar(exam)}><Icon d={CAL} /> Add to my phone calendar</button>
+              {exam.calendarUrl && <a className="sp-btn-ghost" href={calendarHref(exam.calendarUrl)}><Icon d={CAL} /> Add to my phone calendar</a>}
             </div>
           </section>
         )}
@@ -251,6 +252,7 @@ export default function StudyPlanPage() {
         />
       )}
       {note && <div className="sp-toast" role="status">{note}</div>}
+      <AdBar />
     </div>
   );
 }
@@ -281,7 +283,7 @@ function ClassEvents({ events, onAdd }) {
                 ? <span className="sp-added">In my plan ✓</span>
                 : ["exam", "test"].includes(e.kind) && e.daysLeft > 0
                   ? <button type="button" className="st-btn st-btn-outline sp-pin" onClick={() => onAdd(e)}>Add to my plan</button>
-                  : <button type="button" className="st-btn st-btn-text sp-pin" onClick={() => saveToCalendar({ id: `event-${e.id}`, name: e.title, date: e.date })}>Add to calendar</button>}
+                  : e.calendarUrl ? <a className="st-btn st-btn-text sp-pin" href={calendarHref(e.calendarUrl)}>Add to calendar</a> : null}
             </span>
           </li>
         ))}

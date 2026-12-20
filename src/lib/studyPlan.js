@@ -1,5 +1,4 @@
 import api from "./api";
-import { isIos } from "./install";
 
 // Study planner (Study ▾ → Study planner).
 const USER = { _tokenType: "user" };
@@ -22,50 +21,6 @@ export const longDate = (day) => dayDate(day).toLocaleDateString("en-GB", { week
 export const shortDate = (day) => dayDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 export const daysText = (n) => (n === 0 ? "Today" : n === 1 ? "1 day" : `${n} days`);
 
-const icsText = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-
-// An all-day calendar event for the exam, with a reminder the day before.
-export function examIcs(exam) {
-  const start = exam.date.replace(/-/g, "");
-  const end = (() => { const d = dayDate(exam.date); d.setDate(d.getDate() + 1); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; })();
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Bambo//Study planner//EN",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    `UID:exam-${exam.id}@bamboapp.me`,
-    `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${start}`,
-    `DTEND;VALUE=DATE:${end}`,
-    `SUMMARY:${icsText(`${exam.name} exam`)}`,
-    `DESCRIPTION:${icsText("Your study plan: https://www.bamboapp.me/study-plan")}`,
-    "BEGIN:VALARM",
-    "TRIGGER:-PT15H",
-    "ACTION:DISPLAY",
-    `DESCRIPTION:${icsText(`${exam.name} exam tomorrow`)}`,
-    "END:VALARM",
-    "END:VEVENT",
-    "END:VCALENDAR",
-    "",
-  ].join("\r\n");
-}
-
-export function saveToCalendar(exam) {
-  const ics = examIcs(exam);
-  const name = `${exam.name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "exam"}.ics`;
-  if (isIos()) {
-    // iPhone opens a calendar file straight into "Add to Calendar".
-    window.location.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
+// "Add to my phone calendar": a link to the calendar file the server makes (calendarUrl from the
+// planner). Phones open a linked .ics straight in their calendar app.
+export const calendarHref = (path) => `${String(api.defaults.baseURL || "").replace(/\/+$/, "")}${path}`;
