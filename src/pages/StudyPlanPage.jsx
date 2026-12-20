@@ -141,6 +141,10 @@ export default function StudyPlanPage() {
           </section>
         )}
 
+        {data?.events?.length > 0 && (
+          <ClassEvents events={data.events} onAdd={(ev) => setForm({ exam: null, preset: { name: ev.title, date: ev.date, subjectIds: ev.subjectIds, eventId: ev.id } })} />
+        )}
+
         {exam && data.catchUp && (
           <div className="sp-banner">
             <span>Missed {data.catchUp.weekday}? {data.catchUp.count} task{data.catchUp.count === 1 ? " is" : "s are"} left over.</span>
@@ -239,6 +243,7 @@ export default function StudyPlanPage() {
       {form && (
         <ExamForm
           exam={form.exam}
+          preset={form.preset}
           minuteChoices={data?.minuteChoices || [15, 30, 45, 60, 90, 120]}
           today={data?.today}
           onClose={() => setForm(null)}
@@ -247,6 +252,41 @@ export default function StudyPlanPage() {
       )}
       {note && <div className="sp-toast" role="status">{note}</div>}
     </div>
+  );
+}
+
+const EVENT_KIND = { exam: "Exam", test: "Test", deadline: "Deadline", other: "Event" };
+
+function ClassEvents({ events, onAdd }) {
+  return (
+    <section className="st-panel" aria-label="Coming up for your class">
+      <div className="sp-panel-head">
+        <h2 className="db-h2">Coming up for your class</h2>
+        <span className="db-small">Set by Bambo</span>
+      </div>
+      <ul className="sp-exams sp-events">
+        {events.map((e) => (
+          <li key={e.id}>
+            <span className="sp-exam-date ev"><b>{dayDate(e.date).getDate()}</b>{dayDate(e.date).toLocaleDateString("en-GB", { month: "short" })}</span>
+            <span className="sp-prio-body">
+              <strong>{e.title} <i className={`sp-kind k-${e.kind}`}>{EVENT_KIND[e.kind] || "Event"}</i></strong>
+              <span>
+                {e.daysLeft > 0 ? `${daysText(e.daysLeft)} to go` : e.daysLeft === 0 ? "Today" : "Happening now"}
+                {e.endDate ? ` · until ${shortDate(e.endDate)}` : ""}
+                {e.note ? ` · ${e.note}` : ""}
+              </span>
+            </span>
+            <span className="sp-exam-actions">
+              {e.added
+                ? <span className="sp-added">In my plan ✓</span>
+                : ["exam", "test"].includes(e.kind) && e.daysLeft > 0
+                  ? <button type="button" className="st-btn st-btn-outline sp-pin" onClick={() => onAdd(e)}>Add to my plan</button>
+                  : <button type="button" className="st-btn st-btn-text sp-pin" onClick={() => saveToCalendar({ id: `event-${e.id}`, name: e.title, date: e.date })}>Add to calendar</button>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -304,8 +344,9 @@ function WeekStrip({ week, picked, onPick }) {
   const chosen = week.find((w) => w.day === picked) || week.find((w) => w.kind === "today");
   const detail = (w) => {
     if (w.examName) return `${w.examName} exam. Good luck!`;
+    if (w.eventName && w.kind !== "today") return `Your class: ${w.eventName}.`;
     if (w.kind === "past") return w.total ? `${w.done} of ${w.total} tasks done.` : "No plan that day.";
-    if (w.kind === "today") return `${w.done} of ${w.total} tasks done so far.`;
+    if (w.kind === "today") return `${w.done} of ${w.total} tasks done so far.${w.eventName ? ` Your class: ${w.eventName}.` : ""}`;
     if (w.kind === "revision") return "Revision: a timed mixed test and your weakest topics.";
     if (w.kind === "after") return "After your exam.";
     if (w.topics?.length) return `New: ${w.topics.join(", ")}. Plus your weak topics.`;
@@ -315,7 +356,7 @@ function WeekStrip({ week, picked, onPick }) {
     <section className="sp-week" aria-label="This week">
       <div className="sp-week-row" role="tablist">
         {week.map((w) => {
-          const state = w.examName ? "exam" : w.kind === "past" ? (w.total && w.done === w.total ? "done" : w.total ? "missed" : "") : w.kind === "today" ? (w.total && w.done === w.total ? "done" : "today") : w.kind;
+          const state = w.examName ? "exam" : w.eventName && w.kind !== "today" ? "event" : w.kind === "past" ? (w.total && w.done === w.total ? "done" : w.total ? "missed" : "") : w.kind === "today" ? (w.total && w.done === w.total ? "done" : "today") : w.kind;
           return (
             <button key={w.day} type="button" role="tab" aria-selected={chosen?.day === w.day} className={`sp-day s-${state}`} onClick={() => onPick(w.day)}>
               <span className="sp-day-w">{w.kind === "today" ? "Today" : w.weekday}</span>
@@ -345,6 +386,7 @@ function MonthCalendar({ today }) {
     return [...Array(lead).fill(null), ...data.days];
   }, [data]);
   const examOn = new Map((data?.exams || []).map((e) => [e.date, e.name]));
+  const eventOn = (day) => (data?.events || []).find((e) => e.date <= day && day <= (e.endDate || e.date));
   return (
     <section className="st-panel sp-month" aria-label="Calendar">
       <div className="sp-panel-head">
@@ -356,28 +398,33 @@ function MonthCalendar({ today }) {
       </div>
       <div className="sp-grid" role="grid">
         {WEEKDAYS.map((d) => <span key={d} className="sp-grid-h">{d.slice(0, 1)}</span>)}
-        {cells.map((c, i) => c ? (
-          <span key={c.day} className={`sp-cell${c.day === today ? " today" : ""}${examOn.has(c.day) ? " exam" : ""}`} title={examOn.get(c.day) || undefined}>
-            <b>{dayDate(c.day).getDate()}</b>
-            {examOn.has(c.day) ? <em>{examOn.get(c.day)}</em> : c.status ? <i className={`dot-${c.status}`} aria-label={c.status} /> : null}
-          </span>
-        ) : <span key={`e${i}`} />)}
+        {cells.map((c, i) => {
+          if (!c) return <span key={`e${i}`} />;
+          const ev = examOn.has(c.day) ? null : eventOn(c.day);
+          return (
+            <span key={c.day} className={`sp-cell${c.day === today ? " today" : ""}${examOn.has(c.day) ? " exam" : ev ? " event" : ""}`} title={examOn.get(c.day) || ev?.title || undefined}>
+              <b>{dayDate(c.day).getDate()}</b>
+              {examOn.has(c.day) ? <em>{examOn.get(c.day)}</em> : ev ? <em>{ev.title}</em> : c.status ? <i className={`dot-${c.status}`} aria-label={c.status} /> : null}
+            </span>
+          );
+        })}
       </div>
       <p className="sp-legend">
         <span><i className="dot-done" /> Plan done</span>
         <span><i className="dot-partial" /> Some done</span>
         <span><i className="dot-missed" /> Missed</span>
-        <span><i className="dot-exam" /> Exam</span>
+        <span><i className="dot-exam" /> My exam</span>
+        <span><i className="dot-event" /> Class event</span>
       </p>
     </section>
   );
 }
 
-function ExamForm({ exam, minuteChoices, today, onClose, onSaved }) {
-  const [name, setName] = useState(exam?.name || "");
-  const [date, setDate] = useState(exam?.date || "");
+function ExamForm({ exam, preset, minuteChoices, today, onClose, onSaved }) {
+  const [name, setName] = useState(exam?.name || preset?.name?.slice(0, 60) || "");
+  const [date, setDate] = useState(exam?.date || preset?.date || "");
   const [minutes, setMinutes] = useState(exam?.minutesPerDay || 45);
-  const [chosen, setChosen] = useState(() => new Set(exam?.subjectIds || []));
+  const [chosen, setChosen] = useState(() => new Set(exam?.subjectIds || preset?.subjectIds || []));
   const [subjects, setSubjects] = useState(null);
   const [level, setLevel] = useState(null);
   const [showLevel, setShowLevel] = useState(null);
@@ -386,7 +433,15 @@ function ExamForm({ exam, minuteChoices, today, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    getPlanSubjects().then((d) => { setSubjects(d.subjects || []); setLevel(d.level); setShowLevel(d.level); }).catch((e) => setError(e.message));
+    getPlanSubjects().then((d) => {
+      const list = d.subjects || [];
+      setSubjects(list);
+      setLevel(d.level);
+      setShowLevel(d.level);
+      // An event may list subjects this student can't open; keep only theirs.
+      const mine = new Set(list.map((x) => x.id));
+      setChosen((c) => new Set([...c].filter((id) => mine.has(id))));
+    }).catch((e) => setError(e.message));
   }, []);
   useEffect(() => {
     const esc = (e) => e.key === "Escape" && onClose();
@@ -406,7 +461,7 @@ function ExamForm({ exam, minuteChoices, today, onClose, onSaved }) {
     if (!chosen.size) return setError("Pick at least one subject.");
     setSaving(true);
     try {
-      const body = { name: name.trim(), date, subjectIds: [...chosen], minutesPerDay: minutes };
+      const body = { name: name.trim(), date, subjectIds: [...chosen], minutesPerDay: minutes, ...(!exam && preset?.eventId ? { eventId: preset.eventId } : {}) };
       if (exam) await updateExam(exam.id, body); else await addExam(body);
       await onSaved(exam ? "Exam updated. Today's plan has been rebuilt." : "Exam added. Here's your plan for today.");
     } catch (err) { setError(err.message); setSaving(false); }
@@ -416,7 +471,7 @@ function ExamForm({ exam, minuteChoices, today, onClose, onSaved }) {
     <div className="sp-sheet-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <form className="sp-sheet" onSubmit={save} aria-label={exam ? "Edit exam" : "Add exam"}>
         <div className="sp-sheet-head">
-          <h2>{exam ? "Edit exam" : "Add your exam"}</h2>
+          <h2>{exam ? "Edit exam" : preset ? "Add to my plan" : "Add your exam"}</h2>
           <button type="button" className="sp-x" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <label className="sp-field">
@@ -456,6 +511,7 @@ function ExamForm({ exam, minuteChoices, today, onClose, onSaved }) {
             ))}
           </div>
         </div>
+        {preset && <p className="sp-muted sp-form-note">Set by Bambo for your class. If the date changes, your plan moves with it. Pick the subjects you want to cover and how long you can study each day.</p>}
         {!exam && <p className="sp-muted sp-form-note">We'll also email you 7 days, 3 days and the day before. You can change reminders on the planner.</p>}
         {error && <p className="sp-error" role="alert">{error}</p>}
         <div className="sp-sheet-actions">

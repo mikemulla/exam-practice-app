@@ -66,6 +66,7 @@ const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage")); // Ad
 const AdminSupportPage = lazy(() => import("./pages/AdminSupportPage")); // Admin → Support chats
 const EssayApp = lazy(() => import("./pages/essays/EssayApp")); // Study ▾ → Essay past questions
 const StudyPlanPage = lazy(() => import("./pages/StudyPlanPage")); // Study ▾ → Study planner
+const AdminEventsPage = lazy(() => import("./pages/AdminEventsPage")); // Admin → Upcoming events
 const AdminEssaysPage = lazy(() => import("./pages/AdminEssaysPage")); // Admin → Essay past questions
 
 export function AppRoutes() {
@@ -165,6 +166,16 @@ export function AppRoutes() {
           element={
             <ProtectedAdminRoute>
               <AdminAiPicturesPage />
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin-events"
+          element={
+            <ProtectedAdminRoute>
+              <Suspense fallback={<BamboLoader />}>
+                <AdminEventsPage />
+              </Suspense>
             </ProtectedAdminRoute>
           }
         />

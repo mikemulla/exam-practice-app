@@ -38,7 +38,11 @@ export default function TodayPlanCard({ fallbackCount = 0, children }) {
         </div>
         {children}
         <button type="button" className="sp-card-link" onClick={() => navigate("/study-plan")}>
-          {plan?.examToday ? `Good luck in ${plan.examToday.name} today! Plan for your next exam ›` : "Exam coming up? Get a plan for every day until then ›"}
+          {plan?.examToday
+            ? `Good luck in ${plan.examToday.name} today! Plan for your next exam ›`
+            : plan?.nextEvent
+              ? `Your class: ${plan.nextEvent.title} in ${daysText(plan.nextEvent.daysLeft).toLowerCase()}. Get a plan for it ›`
+              : "Exam coming up? Get a plan for every day until then ›"}
         </button>
       </div>
     );

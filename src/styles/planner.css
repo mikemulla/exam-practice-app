@@ -127,6 +127,26 @@ body.dark-mode .sp-now { background: rgba(59,130,246,.18); color: #bfdbfe; }
 .sp-danger { color: #b91c1c; }
 body.dark-mode .sp-danger { color: #fca5a5; }
 
+/* class events (set by admin) */
+.sp-exam-date.ev { border-color: #ddd6fe; background: #f5f3ff; }
+.sp-exam-date.ev b { color: #6d28d9; }
+body.dark-mode .sp-exam-date.ev { border-color: rgba(167,139,250,.35); background: rgba(124,58,237,.15); }
+body.dark-mode .sp-exam-date.ev b { color: #c4b5fd; }
+.sp-kind { display: inline-block; white-space: nowrap; font-style: normal; font-size: 11.5px; font-weight: 600; margin-left: 6px; padding: 2px 8px; border-radius: 99px; vertical-align: 2px; background: #f5f3ff; color: #6d28d9; }
+.sp-kind.k-deadline { background: #fff7ed; color: #c2410c; }
+.sp-kind.k-other { background: #f1f5f9; color: #475569; }
+body.dark-mode .sp-kind { background: rgba(124,58,237,.2); color: #c4b5fd; }
+body.dark-mode .sp-kind.k-deadline { background: rgba(194,65,12,.18); color: #fdba74; }
+body.dark-mode .sp-kind.k-other { background: rgba(148,163,184,.15); color: #cbd5e1; }
+.sp-added { font-size: 14px; font-weight: 600; color: #15803d; white-space: nowrap; padding: 0 6px; }
+body.dark-mode .sp-added { color: #86efac; }
+.sp-day.s-event i { background: #7c3aed; }
+.sp-cell.event { background: #f5f3ff; }
+.sp-cell.event em { color: #6d28d9; }
+body.dark-mode .sp-cell.event { background: rgba(124,58,237,.15); }
+body.dark-mode .sp-cell.event em { color: #c4b5fd; }
+.dot-event { background: #7c3aed; }
+
 /* reminders */
 .sp-rem { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border-color); }
 .sp-rem:first-of-type { border-top: none; padding-top: 0; }
