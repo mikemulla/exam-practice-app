@@ -65,6 +65,7 @@ const CreditsPage = lazy(() => import("./pages/CreditsPage")); // buy AI credits
 const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage")); // Admin → Payments
 const AdminSupportPage = lazy(() => import("./pages/AdminSupportPage")); // Admin → Support chats
 const EssayApp = lazy(() => import("./pages/essays/EssayApp")); // Study ▾ → Essay past questions
+const StudyPlanPage = lazy(() => import("./pages/StudyPlanPage")); // Study ▾ → Study planner
 const AdminEssaysPage = lazy(() => import("./pages/AdminEssaysPage")); // Admin → Essay past questions
 
 export function AppRoutes() {
@@ -207,6 +208,16 @@ export function AppRoutes() {
           element={
             <ProtectedUserRoute>
               <MistakesPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/study-plan"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader />}>
+                <StudyPlanPage />
+              </Suspense>
             </ProtectedUserRoute>
           }
         />

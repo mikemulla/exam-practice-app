@@ -20,3 +20,5 @@
 .aip-actions { display: flex; gap: 8px; margin-top: 4px; }
 body.dark-mode .aip-thumb { background: rgba(255,255,255,.04); }
 body.dark-mode .aip-reports { background: rgba(185,28,28,.15); color: #fca5a5; }
+.aip-error { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fef2f2; color: #7f1d1d; font-size: 12px; word-break: break-word; }
+body.dark-mode .aip-error { background: rgba(185,28,28,.15); color: #fca5a5; }

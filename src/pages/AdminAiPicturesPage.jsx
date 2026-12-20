@@ -122,6 +122,7 @@ export default function AdminAiPicturesPage() {
                     {p.check?.minor?.length > 0 && (
                       <details><summary>Checker's small notes</summary><ul>{p.check.minor.map((m, i) => <li key={i}>{m}</li>)}</ul></details>
                     )}
+                    {p.status === "failed" && p.errorDetail && <p className="aip-error">Error: {p.errorDetail}</p>}
                     {p.status === "failed" && p.check?.problems?.length > 0 && (
                       <details open><summary>Why it failed</summary><ul>{p.check.problems.map((m, i) => <li key={i}>{m}</li>)}</ul></details>
                     )}

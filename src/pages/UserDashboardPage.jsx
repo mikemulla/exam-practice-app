@@ -10,6 +10,7 @@ import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
 import { ReminderDailyModal } from "../components/DailyReminder";
 import InviteCard from "../components/InviteCard";
+import TodayPlanCard from "../components/TodayPlanCard";
 import { ClassRepHero, ClassRepModal } from "../components/ClassRepAsk";
 import { useClassRep } from "../lib/classRep";
 import AdBar from "../components/AdBar";
@@ -486,15 +487,11 @@ export default function UserDashboardPage() {
                 )}
               </div>
 
-              <div className="db-card">
-                <div className="db-card-head">
-                  <h2 className="db-h2">Today's plan</h2>
-                  <span className="db-small">{plan.length} step{plan.length === 1 ? "" : "s"}</span>
-                </div>
+              <TodayPlanCard fallbackCount={plan.length}>
                 {plan.map((item) => (
                   <PlanItem key={item.title} {...item} onClick={() => navigate(item.to)} />
                 ))}
-              </div>
+              </TodayPlanCard>
             </section>
 
             <section className="db-zone2" aria-label="Study">
