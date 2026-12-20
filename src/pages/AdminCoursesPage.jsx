@@ -145,7 +145,7 @@ export default function AdminCoursesPage() {
   const [picked, setPicked] = useState(null);
   const [newCourse, setNewCourse] = useState("");
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: "", level: "200", minutes: "15" });
+  const [form, setForm] = useState({ name: "", level: "200", minutes: "15", source: "school" });
   const [edit, setEdit] = useState(null);
   const [busy, setBusy] = useState(false);
   const [toastNode, toast] = useToast();
@@ -214,9 +214,9 @@ export default function AdminCoursesPage() {
     if (!form.name.trim() || !courseId) return;
     setBusy(true);
     try {
-      await api.post("/api/subjects", { name: form.name.trim(), courseId, level: Number(form.level), duration: Number(form.minutes) * 60 }, ADMIN);
+      await api.post("/api/subjects", { name: form.name.trim(), courseId, level: Number(form.level), duration: Number(form.minutes) * 60, source: form.source }, ADMIN);
       toast("Subject created");
-      setForm({ name: "", level: form.level, minutes: form.minutes });
+      setForm({ name: "", level: form.level, minutes: form.minutes, source: form.source });
       setShowAdd(false);
       loadSubjects();
     } catch (err) {
@@ -228,7 +228,7 @@ export default function AdminCoursesPage() {
 
   const saveSubject = async (s) => {
     try {
-      await api.put(`/api/subjects/${s.id}`, { name: edit.name.trim(), courseId: s.course?.id || courseId, level: Number(edit.level), duration: Number(edit.minutes) * 60 }, ADMIN);
+      await api.put(`/api/subjects/${s.id}`, { name: edit.name.trim(), courseId: s.course?.id || courseId, level: Number(edit.level), duration: Number(edit.minutes) * 60, source: edit.source }, ADMIN);
       setEdit(null);
       toast("Subject saved");
       loadSubjects();
@@ -279,12 +279,18 @@ export default function AdminCoursesPage() {
             <section className="adm-card hl" aria-label="Add a subject">
               <h2>Add a subject to {course?.name || "this course"}</h2>
               <p className="adm-sub">Students in that course and level see it straight away</p>
-              <form onSubmit={addSubject} className="adm-grid c4" style={{ marginTop: 14, alignItems: "end" }}>
+              <form onSubmit={addSubject} className="adm-grid c4" style={{ marginTop: 14, alignItems: "end", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
                 <label className="adm-field">Subject name<input className="adm-in" placeholder="For example: Anatomy" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
                 <label className="adm-field">Level
                   <select className="adm-in" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select>
                 </label>
                 <label className="adm-field">Test time (minutes)<input className="adm-in" type="number" min="1" max="120" value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} /></label>
+                <label className="adm-field">Questions from
+                  <select className="adm-in" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })}>
+                    <option value="school">School materials</option>
+                    <option value="practice">Bambo practice set (curriculum)</option>
+                  </select>
+                </label>
                 <button className="adm-btn pri" disabled={busy || !form.name.trim()}>Create subject</button>
               </form>
             </section>
@@ -308,7 +314,14 @@ export default function AdminCoursesPage() {
                     <tr key={s.id} className={picked === s.id ? "sel" : ""}>
                       {edit?.id === s.id ? (
                         <>
-                          <td style={{ paddingLeft: 20 }}><label className="adm-sr" htmlFor={`sn-${s.id}`}>Name</label><input id={`sn-${s.id}`} className="adm-in" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></td>
+                          <td style={{ paddingLeft: 20 }}>
+                            <label className="adm-sr" htmlFor={`sn-${s.id}`}>Name</label><input id={`sn-${s.id}`} className="adm-in" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+                            <label className="adm-sr" htmlFor={`ss-${s.id}`}>Questions from</label>
+                            <select id={`ss-${s.id}`} className="adm-in" style={{ marginTop: 6 }} value={edit.source} onChange={(e) => setEdit({ ...edit, source: e.target.value })}>
+                              <option value="school">School materials</option>
+                              <option value="practice">Bambo practice set</option>
+                            </select>
+                          </td>
                           <td><label className="adm-sr" htmlFor={`sl-${s.id}`}>Level</label><select id={`sl-${s.id}`} className="adm-in" value={edit.level} onChange={(e) => setEdit({ ...edit, level: e.target.value })}>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></td>
                           <td className="num">{s.topics}</td><td className="num">{num(s.questions)}</td><td />
                           <td><label className="adm-sr" htmlFor={`sm-${s.id}`}>Minutes</label><input id={`sm-${s.id}`} className="adm-in" type="number" min="1" max="120" style={{ width: 80 }} value={edit.minutes} onChange={(e) => setEdit({ ...edit, minutes: e.target.value })} /></td>
@@ -319,7 +332,7 @@ export default function AdminCoursesPage() {
                         </>
                       ) : (
                         <>
-                          <td style={{ paddingLeft: 20 }}><button type="button" onClick={() => setPicked(s.id)} style={{ border: 0, background: "none", padding: 0, font: "inherit", fontWeight: 600, color: "#185fa5", cursor: "pointer" }}>{s.name}</button></td>
+                          <td style={{ paddingLeft: 20 }}><button type="button" onClick={() => setPicked(s.id)} style={{ border: 0, background: "none", padding: 0, font: "inherit", fontWeight: 600, color: "#185fa5", cursor: "pointer" }}>{s.name}</button>{s.source === "practice" && <span className="adm-pill warn" style={{ marginLeft: 6 }}>Practice set</span>}</td>
                           <td>{s.level}</td>
                           <td className="num">{s.topics}</td>
                           <td className="num">{num(s.questions)}</td>
@@ -327,7 +340,7 @@ export default function AdminCoursesPage() {
                           <td>{Math.round((s.duration || 0) / 60)} min</td>
                           <td className="nowrap" style={{ textAlign: "right", paddingRight: 16 }}>
                             <button type="button" className="adm-btn sm ghost" onClick={() => setPicked(s.id)}>Topics</button>
-                            <button type="button" className="adm-btn sm ghost" onClick={() => setEdit({ id: s.id, name: s.name, level: String(s.level), minutes: String(Math.round((s.duration || 0) / 60)) })}>Edit</button>
+                            <button type="button" className="adm-btn sm ghost" onClick={() => setEdit({ id: s.id, name: s.name, level: String(s.level), minutes: String(Math.round((s.duration || 0) / 60)), source: s.source || "school" })}>Edit</button>
                             <button type="button" className="adm-btn sm ghost" style={{ color: "#b91c1c" }} onClick={() => deleteSubject(s)}>Delete</button>
                           </td>
                         </>

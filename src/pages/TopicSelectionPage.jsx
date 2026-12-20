@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
+import PracticeSetNote from "../components/PracticeSetNote";
+import { isPractice } from "../lib/practice";
 import StudentHeader from "../components/StudentHeader";
 import AdSlot from "../components/AdSlot";
 import AdBar from "../components/AdBar";
@@ -162,6 +164,8 @@ export default function TopicSelectionPage() {
             <div><strong>{average === null ? "–" : `${average}%`}</strong>average</div>
           </div>
         </div>
+
+        {isPractice(subject) && <PracticeSetNote />}
 
         <StudyModeSwitch mode={study} onChange={setStudy} />
         <TutorNews onChoose={setStudy} />

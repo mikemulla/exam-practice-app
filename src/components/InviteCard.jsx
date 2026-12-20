@@ -57,6 +57,11 @@ export default function InviteCard({ blocked = false, onData }) {
           <small>
             {badgeDone ? <>Recruiter badge unlocked</> : <>{data.rewarded} / {data.recruiterAt} joined for the Recruiter badge</>}
             {data.bonusEarned > 0 ? <> · +{data.bonusEarned} bonus earned</> : null}
+            {data.monthlyCap ? (
+              data.rewardedThisMonth >= data.monthlyCap
+                ? <> · this month's {data.monthlyCap} rewards used; friends still get theirs</>
+                : <> · up to {data.monthlyCap} rewards a month</>
+            ) : null}
           </small>
         </div>
         {joined.length > 0 && (

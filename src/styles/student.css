@@ -464,3 +464,11 @@ body.dark-mode .ch-verdict.draw { background: rgba(59,130,246,.12); color: #bfdb
 body.dark-mode .ch-chips .ch-chip-time { background: rgba(194,65,12,.15); color: #fdba74; border-color: rgba(251,146,60,.35); }
 body.dark-mode .ch-lock-icon { background: rgba(245,158,11,.18); color: #fcd34d; }
 
+
+/* Bambo practice sets (written from NUC CCMAS, not school past questions) */
+.ps-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #fff8e6; color: #8a5a00; border: 1px solid #f3d38a; font-size: 11px; font-weight: 800; letter-spacing: .01em; vertical-align: middle; white-space: nowrap; text-transform: none; }
+.ps-note { margin: 12px 0; padding: 10px 14px; border-radius: 12px; background: #fff8e6; color: #6b4500; border: 1px solid #f3d38a; font-size: 13.5px; line-height: 1.5; }
+.ps-note a { color: #185fa5; font-weight: 800; }
+.ps-note--compact { margin: 8px 0 0; font-size: 12.5px; }
+body.dark-mode .ps-tag, body.dark-mode .ps-note { background: rgba(245, 158, 11, .12); color: #fcd34d; border-color: rgba(245, 158, 11, .4); }
+body.dark-mode .ps-note a { color: #93c5fd; }

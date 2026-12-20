@@ -4,6 +4,7 @@ import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
 import AdSlot from "../components/AdSlot";
+import BoPicture from "../components/BoPicture";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -75,6 +76,10 @@ export default function QuickReviewDetailPage() {
                 </nav>
               )}
             </header>
+
+            {(sections.length > 0 || review.extraNotes) && (
+              <BoPicture source={{ kind: "review", topicId }} label="Prefer pictures? Let Dr. Bo draw this review" />
+            )}
 
             {sections.length === 0 && !review.extraNotes && <p className="st-empty">This review has no content yet.</p>}
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import confetti from "canvas-confetti";
 import api from "../lib/api";
+import PracticeSetNote from "../components/PracticeSetNote";
 import { drawShareCard, shareText } from "../lib/shareCard";
 import { challengeLink, copyText, inviteLink, shortLink, whatsappHref } from "../lib/invites";
 import { ReminderPrompt } from "../components/DailyReminder";
@@ -336,6 +337,7 @@ function SubjectTestPage() {
           subjectId,
           topicId,
           subjectName: subjectRes?.data?.name || "",
+          practice: subjectRes?.data?.source === "practice",
           level: subjectRes?.data?.level || null,
           topicName: topicRes?.data?.name || "",
           duration,
@@ -763,6 +765,7 @@ function SubjectTestPage() {
               {!result.stopped && <p>Finished in {fmtDuration(result.timeTaken)}</p>}
             </div>
           </section>
+          {meta.practice && <PracticeSetNote />}
 
           {isPerfect && (
             <div className="rs-perfect">

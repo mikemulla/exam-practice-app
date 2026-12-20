@@ -75,6 +75,21 @@ export default function AdminRequestdPage() {
     load();
   };
 
+  // Accept one student's upload: +5 AI credits for them (once) and a thank-you email.
+  const accept = async (r) => {
+    setBusy(r._id);
+    try {
+      const res = await api.put(`/api/requests/${r._id}/accept`, {}, ADMIN);
+      toast(res.data?.message || "Accepted");
+      refreshAdminBadges();
+      load();
+    } catch (err) {
+      toast(errorText(err, "Couldn't accept it."), true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const remove = async (g) => {
     if (!window.confirm(`Delete ${g.requests.length === 1 ? "this request" : `these ${g.requests.length} requests`}? Students aren't told.`)) return;
     setBusy(g.key);
@@ -127,10 +142,17 @@ export default function AdminRequestdPage() {
               {files.map((r) => (
                 <div key={r._id} style={{ display: "flex", alignItems: "center", gap: 12, border: "1px solid #e4e8ee", borderRadius: 12, padding: "10px 12px" }}>
                   <span style={{ width: 40, height: 40, borderRadius: 9, background: "#fef2f2", color: "#b91c1c", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{extOf(r.fileName)}</span>
-                  <span style={{ minWidth: 0 }}>
+                  <span style={{ minWidth: 0, flex: 1 }}>
                     <b style={{ display: "block", fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.fileName}</b>
-                    <small style={{ color: "#5b6577" }}>{sizeText(r.fileSize)} · sent to your email</small>
+                    <small style={{ color: "#5b6577" }}>{sizeText(r.fileSize)} · sent to your email{r.userId?.fullName ? ` · from ${r.userId.fullName}` : ""}</small>
                   </span>
+                  {r.accepted ? (
+                    <span className="adm-pill ok" style={{ flex: "none" }}>Accepted · +5 credits</span>
+                  ) : r.userId ? (
+                    <button type="button" className="adm-btn sm" style={{ flex: "none" }} disabled={busy === r._id} title="Use this when the file is real school material you can add to Bambo. The student gets 5 AI credits and a thank-you email." onClick={() => accept(r)}>
+                      {busy === r._id ? "…" : "Accept · +5 credits"}
+                    </button>
+                  ) : null}
                 </div>
               ))}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -146,7 +168,7 @@ export default function AdminRequestdPage() {
           </article>
         );
       })}
-      {status === "pending" && groups.length > 0 && <p className="adm-sub" style={{ textAlign: "center" }}>"Mark done" emails each student that their request was reviewed.</p>}
+      {status === "pending" && groups.length > 0 && <p className="adm-sub" style={{ textAlign: "center" }}>"Mark done" emails each student that their request was reviewed. "Accept · +5 credits" is for real school materials you'll add: that student gets 5 AI credits once, plus a thank-you email.</p>}
     </AdminLayout>
   );
 }

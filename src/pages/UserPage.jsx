@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
+import { PracticeTag } from "../components/PracticeSetNote";
+import { isPractice } from "../lib/practice";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
 import { readUserInfo } from "../lib/userInfo";
@@ -157,7 +159,7 @@ export default function UserPage() {
               const avg = stats ? pct(stats.correct, stats.total) : 0;
               return (
                 <button key={s._id} type="button" className="st-subject" onClick={() => navigate(`/subject/${s._id}/topics`)}>
-                  <strong>{s.name}</strong>
+                  <strong>{s.name}{isPractice(s) && <PracticeTag />}</strong>
                   <span className="db-small">
                     {topics.length} topic{topics.length === 1 ? "" : "s"} · {questionTotal.toLocaleString("en-GB")} question{questionTotal === 1 ? "" : "s"}
                   </span>

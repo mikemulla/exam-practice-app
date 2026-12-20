@@ -77,7 +77,7 @@ export default function SubjectRequestPage() {
       <main className="st-main" style={{ maxWidth: 720 }}>
         <div>
           <h1 className="st-h1">Request a subject</h1>
-          <p className="st-sub">Can't find a subject or topic you need? Send us your lecture material and we'll turn it into practice questions.</p>
+          <p className="st-sub">Can't find a subject or topic you need? Send us your lecture material or your school's past questions and we'll turn them into practice questions. Every upload we accept adds <b>5 AI credits</b> to your balance.</p>
         </div>
 
         {status === "sent" && (

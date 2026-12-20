@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
+import { PracticeTag } from "../components/PracticeSetNote";
+import { isPractice } from "../lib/practice";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
 import LeaderboardPanel from "../components/LeaderboardPanel";
@@ -298,7 +300,7 @@ export default function UserDashboardPage() {
     const cards = subjects.map((s) => {
       seen.add(String(s._id));
       const stats = summary.bySubject[String(s._id)];
-      return { id: s._id, name: s.name, stats };
+      return { id: s._id, name: s.name, stats, practice: isPractice(s) };
     });
     for (const [id, stats] of Object.entries(summary.bySubject)) {
       if (!seen.has(id) && id !== "deleted-subject") cards.push({ id, name: stats.name, stats });
@@ -515,7 +517,7 @@ export default function UserDashboardPage() {
                       const avg = s.stats ? pct(s.stats.correct, s.stats.total) : 0;
                       return (
                         <button key={s.id} type="button" className="db-subject" onClick={() => navigate(`/subject/${s.id}/topics`)}>
-                          <span className="db-subject-top"><strong>{s.name}</strong>{s.stats ? <b style={{ color: scoreTone(avg).color }}>{avg}%</b> : null}</span>
+                          <span className="db-subject-top"><strong>{s.name}{s.practice && <PracticeTag />}</strong>{s.stats ? <b style={{ color: scoreTone(avg).color }}>{avg}%</b> : null}</span>
                           <span className="db-small">{s.stats ? `${s.stats.attempts} test${s.stats.attempts === 1 ? "" : "s"}` : "Not started yet"}</span>
                           <span className="db-track" style={{ display: "block", height: 6 }}>
                             <span className="db-fill" style={{ display: "block", height: 6, width: `${s.stats ? Math.max(avg, 3) : 0}%`, background: "#185FA5" }} />

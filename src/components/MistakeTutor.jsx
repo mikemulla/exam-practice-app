@@ -3,6 +3,7 @@ import api from "../lib/api";
 import boThink from "../assets/bo/bo-think.webp";
 import boExplain from "../assets/bo/bo-explain.webp";
 import boCelebrate from "../assets/bo/bo-celebrate.webp";
+import BoPicture from "./BoPicture";
 import "./MistakeTutor.css";
 
 function PracticeCheck({ practice, disabled, onAnswer }) {
@@ -237,6 +238,10 @@ export default function MistakeTutor({
                 <button type="button" disabled={busy} onClick={load}>Reload conversation</button>
               </div>
             </div>
+          )}
+
+          {!apiPath && resultId && questionId && (
+            <BoPicture compact source={{ kind: "question", resultId, questionId }} />
           )}
 
           {conversation && !awaitingAnswer && !exhausted && (
