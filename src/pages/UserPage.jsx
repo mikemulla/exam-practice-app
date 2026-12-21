@@ -4,6 +4,7 @@ import api from "../lib/api";
 import { PracticeTag } from "../components/PracticeSetNote";
 import { isPractice } from "../lib/practice";
 import StudentHeader from "../components/StudentHeader";
+import AdBar from "../components/AdBar";
 import BamboLoader from "../components/BamboLoader";
 import { readUserInfo } from "../lib/userInfo";
 import "../styles/dashboard.css";
@@ -177,6 +178,7 @@ export default function UserPage() {
           </div>
         )}
       </main>
+      <AdBar />
     </div>
   );
 }

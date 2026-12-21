@@ -59,6 +59,9 @@ function pageLabelOf(pathname) {
   if (pathname.startsWith("/mistakes")) return "Spaced Review";
   if (pathname.startsWith("/request-subject")) return "Request a Subject";
   if (pathname.startsWith("/settings")) return "Settings";
+  if (pathname.startsWith("/study-plan")) return "Study Planner";
+  if (pathname.startsWith("/essays")) return "Essay Past Questions";
+  if (pathname === "/user") return "Subjects";
   if (pathname.startsWith("/results")) return "Past Results";
   if (pathname.startsWith("/leaderboard")) return "Leaderboard";
   if (pathname.startsWith("/subject/") || pathname.startsWith("/quick-review/")) return "Subjects & Notes";
@@ -85,6 +88,11 @@ function promptsFor(pathname, ctx) {
     list.push(
       { icon: "book", label: "How do I clerk and present a patient?", sub: "History, examination, labs & consultant viva", ask: "How does Clerk a patient work?" },
       { icon: "clock", label: "How many clerking cases do I get daily?", sub: "Daily limits & reset schedule", ask: "How many clerking cases do I get each day?" },
+    );
+  } else if (pathname.startsWith("/study-plan")) {
+    list.push(
+      { icon: "book", label: "How does the study planner build my plan?", sub: "Daily tasks from your own scores", ask: "How does the study planner work?" },
+      { icon: "clock", label: "How do study plan reminders work?", sub: "7pm notification, emails & calendar", ask: "How do study plan reminders work?" },
     );
   } else if (pathname.startsWith("/request-subject")) {
     list.push(
