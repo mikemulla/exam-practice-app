@@ -253,6 +253,8 @@ function SubjectTestPage() {
   const resumeId = searchParams.get("resume") || "";
   const isMistakes = searchParams.get("mode") === "mistakes";
   const isReview = searchParams.get("mode") === "review";
+  // PQ insights: practise the past-question MCQs tagged to one topic.
+  const insightTopic = searchParams.get("mode") === "insight" ? searchParams.get("topic") || "" : "";
   const requestedLimit = Number(searchParams.get("limit") || 0);
   const isRandom = !routeTopicId && !retryOf && searchParams.get("mode") === "random" && requestedLimit > 0;
   // Blind or Tutor: from the link if it says, else the student's remembered choice. Challenges are always Blind.
@@ -296,7 +298,9 @@ function SubjectTestPage() {
     const opts = { _tokenType: "user" };
     (async () => {
       try {
-        const body = retryOf
+        const body = insightTopic
+          ? { mode: "insight", insightTopicId: insightTopic }
+          : retryOf
           ? { retryOf }
           : isReview
             ? { subjectId: routeSubjectId, mode: "review", limit: requestedLimit || 30, tz: new Date().getTimezoneOffset() }
@@ -342,6 +346,7 @@ function SubjectTestPage() {
           topicName: topicRes?.data?.name || "",
           duration,
           challenge: ch,
+          insight: data.insight || null,
         });
         setStudy(data.study === "tutor" ? "tutor" : "blind");
         setRevealed(Object.fromEntries((data.revealed || []).map((r) => [String(r.questionId), r])));
@@ -403,7 +408,7 @@ function SubjectTestPage() {
     return () => {
       cancelled = true;
     };
-  }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, wantTutor, attempt, navigate]);
+  }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, wantTutor, attempt, navigate, insightTopic]);
 
   /* submit to the server for marking */
   const finishTest = useCallback(
@@ -635,12 +640,17 @@ function SubjectTestPage() {
       ? `Mistake practice${meta.subjectName ? ` · ${meta.subjectName}` : ""}`
       : meta.mode === "retry"
       ? `Retry: ${meta.topicName || meta.subjectName || "missed questions"}`
+      : meta.mode === "insight"
+      ? `Past questions: ${meta.insight?.name || "one topic"}`
       : meta.topicName || (meta.mode === "random" ? `Random mix · ${questions.length} questions` : "Full subject test");
   const subLabel = meta.mode === "challenge" ? [meta.subjectName, meta.topicName].filter(Boolean).join(" · ") : meta.mode === "review" ? "Questions due for review" : meta.mode === "retry" || meta.mode === "mistakes" ? "Only questions you got wrong" : meta.subjectName;
-  const backToTopics = () => navigate(meta.subjectId ? `/subject/${meta.subjectId}/topics` : "/user");
+  const backToTopics = () => navigate(meta.mode === "insight" && meta.insight?.topicId ? `/pq-insights/${meta.insight.topicId}` : meta.subjectId ? `/subject/${meta.subjectId}/topics` : "/user");
   // After a Tutor test: the same test again in Blind mode, which counts on the leaderboard.
+  const insightLink = meta.mode === "insight" && meta.insight?.topicId ? `/test/subject/${meta.subjectId}?mode=insight&topic=${meta.insight.topicId}` : null;
   const blindLink = meta.mode === "topic" && meta.topicId
     ? `/test/topic/${meta.topicId}?study=blind`
+    : insightLink
+    ? `${insightLink}&study=blind`
     : meta.mode === "random"
       ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}&study=blind`
       : meta.mode === "subject" ? `/test/subject/${meta.subjectId}?study=blind` : null;
@@ -652,7 +662,7 @@ function SubjectTestPage() {
     }
     if (resumeId) {
       // A resumed test's URL points at the old session; start a brand-new one instead.
-      const q = meta.mode === "topic" && meta.topicId ? `/test/topic/${meta.topicId}` : meta.mode === "random" ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}` : meta.mode === "mistakes" ? `/test/subject/${meta.subjectId}?mode=mistakes` : meta.mode === "review" ? "/mistakes" : `/test/subject/${meta.subjectId}`;
+      const q = insightLink ? insightLink : meta.mode === "topic" && meta.topicId ? `/test/topic/${meta.topicId}` : meta.mode === "random" ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}` : meta.mode === "mistakes" ? `/test/subject/${meta.subjectId}?mode=mistakes` : meta.mode === "review" ? "/mistakes" : `/test/subject/${meta.subjectId}`;
       navigate(q);
       return;
     }
@@ -662,6 +672,10 @@ function SubjectTestPage() {
     }
     if (meta.mode === "review") {
       navigate("/mistakes");
+      return;
+    }
+    if (insightLink) {
+      navigate(`${insightLink}&n=${Date.now()}`);
       return;
     }
     setPhase("loading");
@@ -718,7 +732,7 @@ function SubjectTestPage() {
     };
     const p = pct(result.score, result.total);
     const change = result.previous ? p - pct(result.previous.score, result.previous.total) : null;
-    const countsForBoard = !tutor && !result.stopped && !["retry", "mistakes", "review", "challenge"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
+    const countsForBoard = !tutor && !result.stopped && !["retry", "mistakes", "review", "challenge", "insight"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
     return (
       <div className="tt">
         <header className="tt-plain-top">

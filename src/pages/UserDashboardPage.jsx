@@ -89,7 +89,7 @@ function retakePath(result) {
   return "/user";
 }
 
-const MODE_LABEL = { topic: "Topic test", subject: "Full subject test", random: "Random test", retry: "Retry of missed questions", mistakes: "Mistake practice", review: "Spaced review", challenge: "Challenge" };
+const MODE_LABEL = { topic: "Topic test", subject: "Full subject test", random: "Random test", retry: "Retry of missed questions", mistakes: "Mistake practice", review: "Spaced review", challenge: "Challenge", insight: "Past-question practice" };
 
 /* Per-topic stats from the result history (newest first). */
 function buildTopicStats(results) {

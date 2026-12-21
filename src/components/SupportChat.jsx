@@ -60,6 +60,7 @@ function pageLabelOf(pathname) {
   if (pathname.startsWith("/request-subject")) return "Request a Subject";
   if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/study-plan")) return "Study Planner";
+  if (pathname.startsWith("/pq-insights")) return "PQ Insights";
   if (pathname.startsWith("/essays")) return "Essay Past Questions";
   if (pathname === "/user") return "Subjects";
   if (pathname.startsWith("/results")) return "Past Results";

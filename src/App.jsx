@@ -66,6 +66,7 @@ const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage")); // Ad
 const AdminSupportPage = lazy(() => import("./pages/AdminSupportPage")); // Admin → Support chats
 const EssayApp = lazy(() => import("./pages/essays/EssayApp")); // Study ▾ → Essay past questions
 const StudyPlanPage = lazy(() => import("./pages/StudyPlanPage")); // Study ▾ → Study planner
+const PqInsightsPage = lazy(() => import("./pages/PqInsightsPage")); // Study ▾ → PQ insights
 const AdminEventsPage = lazy(() => import("./pages/AdminEventsPage")); // Admin → Upcoming events
 const AdminEssaysPage = lazy(() => import("./pages/AdminEssaysPage")); // Admin → Essay past questions
 
@@ -228,6 +229,26 @@ export function AppRoutes() {
             <ProtectedUserRoute>
               <Suspense fallback={<BamboLoader />}>
                 <StudyPlanPage />
+              </Suspense>
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/pq-insights"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader />}>
+                <PqInsightsPage />
+              </Suspense>
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/pq-insights/:topicId"
+          element={
+            <ProtectedUserRoute>
+              <Suspense fallback={<BamboLoader />}>
+                <PqInsightsPage />
               </Suspense>
             </ProtectedUserRoute>
           }
