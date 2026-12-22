@@ -37,6 +37,7 @@ function ScorePill({ score, long = false }) {
 /* ---------- topic list (search) ---------- */
 function TopicList({ data, current, compact = false, onPick }) {
   const [q, setQ] = useState("");
+  const mcqOnly = data.totals.papers === 0; // no essay papers for this subject yet: count MCQs instead
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
     return term ? data.topics.filter((t) => t.name.toLowerCase().includes(term)) : data.topics;
@@ -58,8 +59,8 @@ function TopicList({ data, current, compact = false, onPick }) {
         <ul className={`pq-list${compact ? " compact" : ""}`}>
           {shown.map((t) => (
             <li key={t.id}>
-              <Link to={`/pq-insights/${t.id}`} className={`pq-row${t.id === current ? " on" : ""}`} aria-current={t.id === current ? "page" : undefined} onClick={onPick}>
-                <span className={`pq-count${t.id === current ? " on" : ""}${t.papers ? "" : " zero"}`} aria-hidden="true">{t.papers}</span>
+              <Link to={`/pq-insights/${t.id}?subjectId=${data.subject.id}`} className={`pq-row${t.id === current ? " on" : ""}`} aria-current={t.id === current ? "page" : undefined} onClick={onPick}>
+                <span className={`pq-count${t.id === current ? " on" : ""}${mcqOnly || t.papers ? "" : " zero"}`} aria-hidden="true">{mcqOnly ? t.mcqs : t.papers}</span>
                 <span className="pq-row-text">
                   <b>{t.name}</b>
                   <small>{[t.papers ? plural(t.papers, "essay paper") : "", t.mcqs ? plural(t.mcqs, "MCQ") : ""].filter(Boolean).join(" · ")}</small>
@@ -73,7 +74,7 @@ function TopicList({ data, current, compact = false, onPick }) {
       ) : (
         <p className="pq-muted pq-none">No topic matches “{q}”.</p>
       )}
-      {!compact && <p className="pq-legend">The number is how many essay papers asked about the topic. The pill is your score on its past-question MCQs.</p>}
+      {!compact && <p className="pq-legend">The number is how many {mcqOnly ? "past-question MCQs there are on" : "essay papers asked about"} the topic. The pill is your score on its past-question MCQs.</p>}
     </div>
   );
 }
@@ -152,7 +153,7 @@ function TopicView({ topicId, list }) {
         </div>
 
         <div className="pq-stats">
-          <div><b>{data.papers}</b><span>{data.papers === 1 ? "Essay paper" : "Essay papers"}</span></div>
+          {data.years.length > 0 && <div><b>{data.papers}</b><span>{data.papers === 1 ? "Essay paper" : "Essay papers"}</span></div>}
           <div><b>{data.mcqs}</b><span>{data.mcqs === 1 ? "MCQ" : "MCQs"}</span></div>
         </div>
 
@@ -206,7 +207,7 @@ function TopicView({ topicId, list }) {
           {data.quickReview && <Link to={`/quick-review/topic/${data.topic.id}`} className="pq-text-link">Read the quick review</Link>}
         </section>
 
-        <section id="pq-papers" className="pq-papers" aria-labelledby="pq-papers-h">
+        {data.years.length > 0 && <section id="pq-papers" className="pq-papers" aria-labelledby="pq-papers-h">
           <div className="pq-card-head">
             <h2 id="pq-papers-h" className="pq-h1-sm">Essay papers · {year ?? "—"}</h2>
             <span className="db-small">{inYear.length} found</span>
@@ -233,7 +234,7 @@ function TopicView({ topicId, list }) {
           ) : (
             <p className="pq-muted">No essay paper on Bambo asked about this topic in {year}. Pick another year.</p>
           )}
-        </section>
+        </section>}
 
         <AdSlot place="page" className="pq-ad" />
 
@@ -252,7 +253,7 @@ function TopicView({ topicId, list }) {
           </section>
         )}
 
-        <p className="pq-foot"><Icon d={I.book} size={16} />Counts cover the essay papers on Bambo. A topic counts once per paper.</p>
+        <p className="pq-foot"><Icon d={I.book} size={16} />{data.years.length > 0 ? "Counts cover the essay papers on Bambo. A topic counts once per paper." : "Counts cover the past-question MCQs on Bambo."}</p>
       </div>
 
       {list && (
@@ -309,7 +310,7 @@ export default function PqInsightsPage() {
           <p className="pq-eyebrow">Study · {list.subject.name} · {list.subject.level}L</p>
           <h1>Past question insights</h1>
           <p className="pq-muted">
-            See what your school has asked{list.years.length > 1 ? ` across ${list.years.length} exam years` : ""}: {plural(list.totals.papers, "essay paper")} and {plural(list.totals.mcqs, "past-question MCQ")}.
+            See what your school has asked{list.years.length > 1 ? ` across ${list.years.length} exam years` : ""}: {list.totals.papers ? `${plural(list.totals.papers, "essay paper")} and ` : ""}{plural(list.totals.mcqs, "past-question MCQ")}.
           </p>
         </div>
         {list.subjects.length > 1 && (
@@ -322,7 +323,7 @@ export default function PqInsightsPage() {
           </div>
         )}
         <TopicList data={list} />
-        <p className="pq-foot"><Icon d={I.book} size={16} />Counts cover the essay papers and past-question MCQs on Bambo. A topic counts once per paper.</p>
+        <p className="pq-foot"><Icon d={I.book} size={16} />{list.totals.papers ? "Counts cover the essay papers and past-question MCQs on Bambo. A topic counts once per paper." : "Counts cover the past-question MCQs on Bambo."}</p>
       </div>
     );
   }
