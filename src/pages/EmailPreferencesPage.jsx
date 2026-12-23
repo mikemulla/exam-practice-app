@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
+import CheckInAnswer from "../components/CheckInAnswer";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -8,6 +9,21 @@ import "../styles/student.css";
 // No login needed: the link itself is signed.
 export default function EmailPreferencesPage() {
   const [params] = useSearchParams();
+  // The three answer buttons in the "What stopped you?" email open here too.
+  if (params.get("type") === "checkin") {
+    return (
+      <div className="db" style={{ display: "grid", placeItems: "center", padding: 20 }}>
+        <main className="st-panel" style={{ maxWidth: 460, width: "100%", textAlign: "center", gap: 14, padding: 28 }}>
+          <div className="db-brand" style={{ margin: "0 auto", width: 52, height: 52, fontSize: 24 }} aria-hidden="true">B</div>
+          <CheckInAnswer token={params.get("token") || ""} initial={params.get("a") || ""} />
+        </main>
+      </div>
+    );
+  }
+  return <EmailSwitch params={params} />;
+}
+
+function EmailSwitch({ params }) {
   const token = params.get("token") || "";
   const plan = params.get("type") === "plan";
   const endpoint = plan ? "/api/study-plan/email-off" : "/api/digest/unsubscribe";
@@ -52,15 +68,15 @@ export default function EmailPreferencesPage() {
         {state === "working" && <p className="st-muted">One moment…</p>}
         {state === "done" && !subscribed && (
           <>
-            <h1 style={{ margin: 0, fontSize: 22 }}>{plan ? "Study plan emails are off" : "You won't get weekly emails"}</h1>
-            <p className="st-sub">{plan ? "You won't get study plan emails any more. Your plan, exams and progress are all still there." : "We've turned off your weekly progress email. Your account and progress aren't affected."}</p>
+            <h1 style={{ margin: 0, fontSize: 22 }}>{plan ? "Study plan emails are off" : "Bambo emails are off"}</h1>
+            <p className="st-sub">{plan ? "You won't get study plan emails any more. Your plan, exams and progress are all still there." : "We've turned off your weekly progress email and check-ins. Your account and progress aren't affected."}</p>
             <button type="button" className="st-btn st-btn-outline" onClick={() => update(true)}>Turn them back on</button>
           </>
         )}
         {state === "done" && subscribed && (
           <>
-            <h1 style={{ margin: 0, fontSize: 22 }}>{plan ? "Study plan emails are on" : "Weekly emails are on"}</h1>
-            <p className="st-sub">{plan ? "You'll get an email 7 days, 3 days and the day before your exam." : "You'll get a short progress update on Sunday evenings."}</p>
+            <h1 style={{ margin: 0, fontSize: 22 }}>{plan ? "Study plan emails are on" : "Bambo emails are on"}</h1>
+            <p className="st-sub">{plan ? "You'll get an email 7 days, 3 days and the day before your exam." : "You'll get a short progress update on Sunday evenings, and a check-in now and then."}</p>
             <button type="button" className="st-btn st-btn-outline" onClick={() => update(false)}>Turn them off</button>
           </>
         )}

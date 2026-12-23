@@ -51,7 +51,7 @@ const NAV = [
   { to: "/admin-usmle", label: "USMLE preparation", icon: I.usmle, badge: "usmle" },
   { head: "Messages" },
   { to: "/admin-notifications", label: "Notify students", icon: I.bell },
-  { to: "/admin-digest", label: "Weekly email", icon: I.mail },
+  { to: "/admin-digest", label: "Student emails", icon: I.mail },
 ];
 
 

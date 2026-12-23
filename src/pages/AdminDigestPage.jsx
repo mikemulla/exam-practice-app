@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "../components/AdminLayout";
+import AutoCheckInPanel from "../components/AutoCheckInPanel";
 import api from "../lib/api";
 import "../styles/dashboard.css";
 import "../styles/student.css";
@@ -61,8 +62,14 @@ export default function AdminDigestPage() {
   };
 
   return (
-    <AdminLayout title="Weekly progress email" subtitle="Sent on Sunday evenings (Lagos time) to students who practised in the last 60 days and haven't switched it off. Nobody gets more than one a week, and at most 250 go out per run (Brevo's free plan allows 300 a day).">
+    <AdminLayout title="Student emails" subtitle="Check-ins for students who go quiet, and the Sunday progress email.">
       <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 980 }}>
+        <AutoCheckInPanel />
+
+        <div style={{ marginTop: 10 }}>
+          <h2 className="db-h2">Weekly progress email</h2>
+          <p className="st-sub" style={{ fontSize: 14 }}>Sent on Sunday evenings (Lagos time) to students who practised in the last 60 days and haven't switched it off. Nobody gets more than one a week, and at most 250 go out per run (Brevo's free plan allows 300 a day).</p>
+        </div>
 
         {status && (
           <section className="db-grid-4">

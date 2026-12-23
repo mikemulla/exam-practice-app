@@ -126,7 +126,7 @@ export default function CheckInComposer({ recipients, defaultKind = "checkin", o
         setProgress({ done: i, of: ids.length });
         const r = await api.post(
           "/api/admin/check-in/send",
-          { userIds: ids.slice(i, i + BATCH), subject, message, imageUrl: cleanImg },
+          { userIds: ids.slice(i, i + BATCH), subject, message, kind, imageUrl: cleanImg },
           { ...ADMIN, timeout: 90000 },
         );
         for (const k of Object.keys(total)) total[k] += Number(r.data?.[k] || 0);
