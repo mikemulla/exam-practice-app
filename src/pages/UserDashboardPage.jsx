@@ -10,6 +10,7 @@ import OnboardingTour from "../components/OnboardingTour";
 import { TOUR_VERSION, studentId } from "../lib/session";
 import { ReminderDailyModal } from "../components/DailyReminder";
 import InviteCard from "../components/InviteCard";
+import SurveyCard from "../components/SurveyCard";
 import TodayPlanCard from "../components/TodayPlanCard";
 import { ClassRepHero, ClassRepModal } from "../components/ClassRepAsk";
 import { useClassRep } from "../lib/classRep";
@@ -493,6 +494,8 @@ export default function UserDashboardPage() {
                 ))}
               </TodayPlanCard>
             </section>
+
+            {!tourOpen && classRep.ready && !classRep.needed && <SurveyCard />}
 
             <section className="db-zone2" aria-label="Study">
               <div className="db-card db-subjects-card">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "../components/AdminLayout";
 import AutoCheckInPanel from "../components/AutoCheckInPanel";
+import SurveyResults from "../components/SurveyResults";
 import api from "../lib/api";
 import "../styles/dashboard.css";
 import "../styles/student.css";
@@ -64,6 +65,7 @@ export default function AdminDigestPage() {
   return (
     <AdminLayout title="Student emails" subtitle="Check-ins for students who go quiet, and the Sunday progress email.">
       <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 980 }}>
+        <SurveyResults />
         <AutoCheckInPanel />
 
         <div style={{ marginTop: 10 }}>
