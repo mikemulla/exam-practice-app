@@ -186,6 +186,8 @@ export default function UserDashboardPage() {
   const [discarding, setDiscarding] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadState, setLoadState] = useState("ok"); // "ok" | "retrying" | "failed"
+  const [loadTry, setLoadTry] = useState(0);
   const [earlierLevels, setEarlierLevels] = useState([]);
   const [invites, setInvites] = useState(null); // from the invite strip: AI tutor balance for the ribbon
   const [clerking, setClerking] = useState(null);
@@ -207,32 +209,37 @@ export default function UserDashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
+    let timer;
     const opts = { _tokenType: "user" };
-    Promise.allSettled([
-      api.get("/api/results/me/summary", opts),
-      api.get("/api/results/me?limit=100", opts),
-      api.get("/api/badges/me", opts),
-      api.get("/api/subjects?limit=100", opts),
-      api.get("/api/leaderboard/me?period=month", opts),
-      api.get("/api/tests/active", opts),
-      api.get("/api/tests/mistakes", opts),
-      api.get(`/api/tests/review?tz=${new Date().getTimezoneOffset()}`, opts),
-      api.get("/api/subjects/levels", opts),
-    ]).then(([sum, hist, bad, subs, lb, act, mis, rev, lev]) => {
+    const put = {
+      "/api/results/me/summary": (d) => setSummary(normalizeSummary(d)),
+      "/api/results/me?limit=100": (d) => setResults(safeArray(d)),
+      "/api/badges/me": (d) => setBadges(safeArray(d?.badges)),
+      "/api/subjects?limit=100": (d) => setSubjects(safeArray(d)),
+      "/api/leaderboard/me?period=month": (d) => setRank(d),
+      "/api/tests/active": (d) => setActive(d?.active || null),
+      "/api/tests/mistakes": (d) => setMistakeCount(Number(d?.total || 0)),
+      [`/api/tests/review?tz=${new Date().getTimezoneOffset()}`]: (d) => setDueToday(Number(d?.dueToday || 0)),
+      "/api/subjects/levels": (d) => setEarlierLevels(safeArray(d?.levels).filter((l) => !l.current && l.subjects > 0)),
+    };
+    // Ask for everything, then ask again (twice) for whatever failed because of a slow or busy connection.
+    const load = async (urls, round) => {
+      const done = await Promise.allSettled(urls.map((url) => api.get(url, opts)));
       if (cancelled) return;
-      if (sum.status === "fulfilled") setSummary(normalizeSummary(sum.value.data));
-      if (hist.status === "fulfilled") setResults(safeArray(hist.value.data));
-      if (bad.status === "fulfilled") setBadges(safeArray(bad.value.data?.badges));
-      if (subs.status === "fulfilled") setSubjects(safeArray(subs.value.data));
-      if (lb.status === "fulfilled") setRank(lb.value.data);
-      if (act.status === "fulfilled") setActive(act.value.data?.active || null);
-      if (mis.status === "fulfilled") setMistakeCount(Number(mis.value.data?.total || 0));
-      if (rev.status === "fulfilled") setDueToday(Number(rev.value.data?.dueToday || 0));
-      if (lev.status === "fulfilled") setEarlierLevels(safeArray(lev.value.data?.levels).filter((l) => !l.current && l.subjects > 0));
-      setIsLoading(false);
-    });
-    return () => { cancelled = true; };
-  }, []);
+      const failed = [];
+      done.forEach((r, i) => {
+        if (r.status === "fulfilled") put[urls[i]](r.value.data);
+        else if (!r.reason?.status || r.reason.status === 429 || r.reason.status >= 500) failed.push(urls[i]);
+      });
+      if (failed.length < urls.length || round >= 2) setIsLoading(false);
+      if (failed.length && round < 2) {
+        setLoadState("retrying");
+        timer = setTimeout(() => load(failed, round + 1), round ? 8000 : 3000);
+      } else setLoadState(failed.length ? "failed" : "ok");
+    };
+    load(Object.keys(put), 0);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [loadTry]);
 
   const level = Number(userInfo.level) || 0;
   useEffect(() => {
@@ -310,7 +317,7 @@ export default function UserDashboardPage() {
     return cards;
   }, [subjects, summary.bySubject]);
 
-  if (isLoading) return <BamboLoader message="Loading your dashboard" />;
+  if (isLoading) return <BamboLoader message={loadState === "retrying" ? "Slow connection. Still trying to load your dashboard" : "Loading your dashboard"} />;
 
   const firstName = (userInfo.fullName || "").trim().split(/\s+/)[0] || "there";
   const classLabel = [userInfo.course?.name, userInfo.level ? `${userInfo.level} Level` : null].filter(Boolean).join(" · ");
@@ -404,6 +411,13 @@ export default function UserDashboardPage() {
             </div>
           )}
         </div>
+
+        {loadState !== "ok" && (
+          <div className="db-card" role="status" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+            <span>{loadState === "retrying" ? "Slow connection. Loading the rest of your dashboard…" : "We couldn't load everything on your dashboard. Your scores are safe. Check your internet, then try again."}</span>
+            {loadState === "failed" && <button type="button" className="db-btn" onClick={() => { setLoadState("retrying"); setLoadTry((n) => n + 1); }}>Try again</button>}
+          </div>
+        )}
 
         {tab === "overview" && (
           <>
