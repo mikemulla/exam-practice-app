@@ -61,6 +61,13 @@ function PracticeCheck({ practice, disabled, onAnswer }) {
   );
 }
 
+// One tap for a fuller explanation, at any point in the conversation.
+const HELP = [
+  ["Break it down for me", "Please break this concept down for me step by step, starting from the basics."],
+  ["Give me an example", "Please explain this concept with a simple example."],
+  ["Why is my answer wrong?", "Please explain clearly why the option I picked is wrong and the correct one is right."],
+];
+
 const clip = (text, n = 36) => {
   const t = String(text || "").trim();
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
@@ -225,7 +232,7 @@ export default function MistakeTutor({
           {busy && (
             <div role="status" className="mistake-tutor__status">
               <img src={boThink} alt="" width="34" height="34" />
-              <span>{conversation ? "Dr. Bo is reading your reasoning…" : "Opening your guided review…"}</span>
+              <span>{conversation ? "Dr. Bo is writing…" : "Opening your guided review…"}</span>
             </div>
           )}
 
@@ -246,14 +253,19 @@ export default function MistakeTutor({
 
           {conversation && !awaitingAnswer && !exhausted && (
             <form className="mistake-tutor__form" onSubmit={submit}>
-              <label htmlFor={`${id}-reply`}>What were you thinking?</label>
+              <div className="mistake-tutor__actions" role="group" aria-label="Ask Dr. Bo to explain">
+                {HELP.filter(([label]) => myAnswer || !label.startsWith("Why")).map(([label, message]) => (
+                  <button key={label} type="button" disabled={busy || Boolean(error) || conversation.busy} onClick={() => send({ requestId: crypto.randomUUID(), version: conversation.version, message })}>{label}</button>
+                ))}
+              </div>
+              <label htmlFor={`${id}-reply`}>{turns.length === 1 ? "Or tell Dr. Bo what you were thinking" : "Reply to Dr. Bo"}</label>
               <textarea
                 id={`${id}-reply`}
                 ref={inputRef}
                 value={draft}
                 maxLength={1200}
                 rows={3}
-                placeholder="I chose this because…"
+                placeholder={turns.length === 1 ? "I chose this because…" : "Type your reply or question…"}
                 disabled={busy || Boolean(error) || conversation.busy}
                 onChange={(event) => setDraft(event.target.value)}
               />
