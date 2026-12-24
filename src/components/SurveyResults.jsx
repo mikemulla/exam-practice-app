@@ -1,15 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../lib/api";
 import { ADMIN, errorText, timeAgo } from "../lib/adminKit";
 import { SURVEY_OPTIONS } from "../lib/survey";
 
 const labelOf = (id) => SURVEY_OPTIONS.find((o) => o.id === id)?.label || id;
 
+const ASK = {
+  missing: "You told us some of your topics or subjects are missing. Which ones do you need most?",
+  unlike: "You told us the questions aren't like your exams. Which course felt the most different, and what was different: the topics, the difficulty, or how the questions are asked?",
+  wrong: "You told us you've seen wrong answers. Which topic was it? If you remember the question, tell me and the team will check it.",
+  slow: "You told us Bambo is slow or uses too much data. Which page is slowest for you?",
+  ads: "You told us there are too many ads. Where do they bother you most?",
+  confusing: "You told us it's hard to find things. What were you looking for? I can point you to it.",
+  time: "You told us you don't have time to use Bambo. What would make it quicker for you?",
+  other: "You told us something about Bambo isn't working for you. What is it?",
+  fine: "You told us Bambo is working for you. What helps you most?",
+};
+const tidy = (w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : "");
+const draftFor = (r) => `Hi ${tidy(r.name.trim().split(/\s+/)[0]) || "there"}! ${ASK[r.answer] || ASK.other} Just reply here.`;
+
 /** Admin → Student emails: what active students say is the main problem. */
 export default function SurveyResults() {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [draft, setDraft] = useState(null); // { id, name, text } while writing Dr. Bo's message
   const load = useCallback(() => api.get("/api/survey/admin", ADMIN).then((r) => setData(r.data)).catch((e) => setError(errorText(e, "Couldn't load the survey."))), []);
   useEffect(() => { load(); }, [load]);
 
@@ -24,6 +40,27 @@ export default function SurveyResults() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const send = async (e) => {
+    e.preventDefault();
+    if (busy || !draft.text.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.post(`/api/survey/admin/${draft.id}/follow-up`, { text: draft.text.trim() }, ADMIN);
+      setDraft(null);
+      await load();
+    } catch (err) {
+      setError(errorText(err, "Couldn't send the message."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const boCell = (r) => {
+    if (r.followUpAt) return r.chatId ? <Link to={`/admin-support?chat=${r.chatId}`}>{r.replied ? "Replied · read it" : "Sent · no reply yet"}</Link> : "Sent";
+    if (!r.canFollowUp) return "—";
+    return <button type="button" className="adm-btn sm" disabled={busy} onClick={() => setDraft({ id: r.id, name: r.name, text: draftFor(r) })}>Ask Dr. Bo to follow up</button>;
   };
 
   const ranked = data ? SURVEY_OPTIONS.map((o) => ({ ...o, n: data.counts[o.id] || 0 })).sort((a, b) => b.n - a.n) : [];
@@ -53,10 +90,21 @@ export default function SurveyResults() {
           </ul>
           <div className="adm-table-wrap" style={{ marginTop: 14, maxHeight: 360, overflowY: "auto" }}>
             <table className="adm-table">
-              <thead><tr><th>Student</th><th>Answer</th><th>They added</th><th>When</th></tr></thead>
-              <tbody>{data.latest.map((r) => <tr key={r.id}><td>{r.name}{r.level ? ` · ${r.level}L` : ""}</td><td>{labelOf(r.answer)}</td><td>{r.note || "—"}</td><td className="nowrap">{timeAgo(r.at)}</td></tr>)}</tbody>
+              <thead><tr><th>Student</th><th>Answer</th><th>They added</th><th>When</th><th>Follow up</th></tr></thead>
+              <tbody>{data.latest.map((r) => <tr key={r.id}><td>{r.name}{r.level ? ` · ${r.level}L` : ""}</td><td>{labelOf(r.answer)}</td><td>{r.note || "—"}</td><td className="nowrap">{timeAgo(r.at)}</td><td className="nowrap">{boCell(r)}</td></tr>)}</tbody>
             </table>
           </div>
+          {draft && (
+            <form onSubmit={send} style={{ marginTop: 14 }}>
+              <label htmlFor="svr-msg" style={{ display: "block", fontWeight: 600, marginBottom: 4 }}>Dr. Bo&apos;s message to {draft.name}</label>
+              <p className="adm-sub" style={{ marginBottom: 8 }}>They see it in the Dr. Bo chat the next time they open Bambo. Dr. Bo answers their reply, and you can read it in Support chats.</p>
+              <textarea id="svr-msg" value={draft.text} maxLength={1000} rows={4} onChange={(e) => setDraft({ ...draft, text: e.target.value })} style={{ width: "100%", boxSizing: "border-box", padding: 10, border: "1px solid #cbd5e1", borderRadius: 8, font: "inherit" }} />
+              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                <button type="submit" className="adm-btn pri" disabled={busy || !draft.text.trim()}>{busy ? "Sending…" : "Send"}</button>
+                <button type="button" className="adm-btn" disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
+              </div>
+            </form>
+          )}
         </>
       ))}
     </section>

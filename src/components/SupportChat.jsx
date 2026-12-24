@@ -193,6 +193,20 @@ function ChatWidget({ lift, pathname }) {
     } catch { /* offline */ }
   }, []);
   useEffect(() => { if (!open) checkUnread(); }, [pathname, open, checkUnread]);
+
+  // Something new is waiting in the chat (for example, Dr. Bo following up on a survey answer): say so once a visit.
+  const unreadRef = useRef(0);
+  unreadRef.current = unread;
+  useEffect(() => {
+    if (open || !unread) return undefined;
+    try {
+      if (sessionStorage.getItem("bamboUnreadHint")) return undefined;
+      sessionStorage.setItem("bamboUnreadHint", "1");
+    } catch { /* private mode */ }
+    setBubble({ kind: "hint", id: "unread", text: "You have a new message here. Tap to read it.", pose: "envelope", chat: true });
+    const t = setTimeout(() => setBubble((b) => (b?.id === "unread" ? null : b)), 15000);
+    return () => clearTimeout(t);
+  }, [open, unread]);
   useEffect(() => {
     if (open || status === "ai") return undefined;
     const t = setInterval(() => { if (document.visibilityState === "visible") checkUnread(true); }, 60000);
@@ -210,6 +224,7 @@ function ChatWidget({ lift, pathname }) {
     if (firstVisit) {
       later(() => {
         try { localStorage.setItem("bamboChatHint", "1"); } catch { /* private mode */ }
+        if (unreadRef.current) return;
         setBubble({ kind: "hint", text: "Hi! I'm Dr. Bo — tap me anytime for help on Bambo.", pose: "wave", chat: true });
       }, 2500);
       later(() => setBubble((b) => (b?.kind === "hint" ? null : b)), 11000);
@@ -220,7 +235,7 @@ function ChatWidget({ lift, pathname }) {
     try { shownThisVisit = Boolean(sessionStorage.getItem(CHEER_KEY)); } catch { /* private mode */ }
     if (shownThisVisit) return undefined;
     later(async () => {
-      if (openRef.current || document.visibilityState !== "visible") return;
+      if (openRef.current || unreadRef.current || document.visibilityState !== "visible") return;
       const s = readCheer();
       const day = today();
       const count = s.day === day ? s.count || 0 : 0;
