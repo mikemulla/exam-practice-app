@@ -56,10 +56,18 @@ html.fc-on .sc-fab, html.fc-on .sc-hint { display: none; }
 .fc-paper h2 { margin: 0; padding: 18px 0 11px; border-bottom: 2px solid #d9534a; font-size: 20px; line-height: 1.35; font-weight: 700; color: #0f2747; overflow-wrap: anywhere; }
 .fc-paper h2.long { font-size: 16.5px; line-height: 1.5; font-weight: 600; }
 .fc-paper p { margin: 0; padding-top: 6px; font-size: 19px; line-height: 44px; font-weight: 500; overflow-wrap: anywhere; background-image: repeating-linear-gradient(transparent 0 42px, #d5e3f0 42px 44px); background-position: 0 6px; }
-.fc-tape { display: inline; padding: 7px 8px; margin: 0; border: 0; border-radius: 3px; font: inherit; line-height: 1; color: transparent; cursor: pointer; background: repeating-linear-gradient(90deg, #fbbf24 0 8px, #f3b31a 8px 16px); box-shadow: 0 3px 6px -2px rgba(66,32,6,.45); -webkit-box-decoration-break: clone; box-decoration-break: clone; user-select: none; -webkit-user-select: none; }
-.fc-tape:hover { filter: brightness(1.05); }
-.fc-paper mark { padding: 3px 5px; border-radius: 4px; background: #d3f5df; color: #14532d; font-weight: 700; animation: fcPeel .28s ease-out; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-@keyframes fcPeel { from { background: #fbbf24; color: transparent; } }
+/* Tape: --p is how far it has been peeled (0 to 1). <i> is the strip, <b> the curl of its sticky side. */
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+.fc-word { position: relative; display: inline-block; max-width: 100%; margin: 0 2px; line-height: 1.35; vertical-align: middle; }
+.fc-word mark { display: block; padding: 4px 8px; border-radius: 4px; background: none; color: #14532d; font-weight: 700; user-select: none; -webkit-user-select: none; transition: background .3s ease .3s; }
+.fc-word.off mark { background: #d3f5df; user-select: auto; -webkit-user-select: auto; }
+.fc-tape { --p: 0; position: absolute; inset: -2px -3px; padding: 0; border: 0; background: none; cursor: grab; touch-action: pan-y; transition: --p .5s cubic-bezier(.45,.05,.4,1); }
+.fc-tape.drag { transition: none; cursor: grabbing; }
+.fc-tape i { position: absolute; inset: 0; border-radius: 2px; clip-path: inset(0 0 0 calc(var(--p) * 100%)); background: linear-gradient(rgba(255,255,255,.28), transparent 35%, rgba(120,70,0,.12)), repeating-linear-gradient(90deg, #fbbf24 0 8px, #f3b31a 8px 16px); }
+.fc-tape::before { content: ""; position: absolute; inset: 3px 2px -2px calc(var(--p) * 100% + 2px); border-radius: 3px; box-shadow: 0 3px 6px rgba(66,32,6,.4); opacity: calc(1 - var(--p)); }
+.fc-tape b { position: absolute; top: -2px; bottom: 1px; left: calc(var(--p) * 100%); width: calc(min(var(--p) * 5, 1) * 26px); border-radius: 2px 12px 9px 2px / 2px 50% 50% 2px; background: linear-gradient(90deg, #b97f0a, #ffe9a8 38%, #fff6d8 62%, #e2ab2c); box-shadow: 5px 4px 9px -2px rgba(66,32,6,.5); transform-origin: left bottom; transform: rotate(calc(var(--p) * -7deg)); opacity: calc((1 - var(--p)) * 8); }
+.fc-word.off .fc-tape { pointer-events: none; }
+.fc-tape:not(:disabled):hover { --p: .07; }
 .fc-bo { display: flex; align-items: center; gap: 14px; }
 .fc-bo img { flex: none; object-fit: contain; }
 .fc-bo p { margin: 0; font-size: 15.5px; line-height: 1.55; }
@@ -101,4 +109,4 @@ body.dark-mode .fc-full li.wrong { color: #fca5a5; }
   .fc-start { grid-template-columns: 1fr; gap: 26px; padding: 26px 20px 20px; }
   .fc-deck { height: 164px; margin: 0 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .fc-paper mark { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fc-tape { transition: none; } }

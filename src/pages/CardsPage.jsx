@@ -18,11 +18,58 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /* ── the two cards ── */
 
+// A strip of tape over the hidden words. Drag it off, or tap and it curls away by itself.
+function Tape({ text, lifted, delay, onLift }) {
+  const [pull, setPull] = useState(null); // 0 to 1 while a finger is dragging it
+  const start = useRef(null);
+  const moved = useRef(false);
+  const down = (e) => {
+    if (lifted) return;
+    start.current = { x: e.clientX, width: e.currentTarget.offsetWidth };
+    moved.current = false;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* old browsers: tapping still works */ }
+  };
+  const move = (e) => {
+    if (!start.current) return;
+    const dx = e.clientX - start.current.x;
+    if (!moved.current && Math.abs(dx) < 6) return;
+    moved.current = true;
+    setPull(Math.min(1, Math.max(0, dx / Math.max(start.current.width, 60))));
+  };
+  const up = () => {
+    if (moved.current && pull > 0.4) onLift();
+    start.current = null;
+    setPull(null);
+  };
+  const click = () => {
+    if (moved.current) { moved.current = false; return; } // a drag that was let go early: the tape goes back
+    onLift();
+  };
+  const p = lifted ? 1 : pull ?? 0;
+  return (
+    <span className={`fc-word${lifted ? " off" : ""}`}>
+      <mark aria-hidden={!lifted}>{text}</mark>
+      <button
+        type="button"
+        className={`fc-tape${pull !== null ? " drag" : ""}`}
+        style={{ ...(p > 0 ? { "--p": p } : {}), transitionDelay: lifted ? `${delay}ms` : undefined }}
+        aria-label="Hidden words. Tap to peel the tape."
+        disabled={lifted}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up}
+        onPointerCancel={() => { start.current = null; setPull(null); }}
+        onClick={click}
+      ><i /><b /></button>
+    </span>
+  );
+}
+
 function PeelCard({ peel, done, onDone }) {
   const [open, setOpen] = useState(() => new Set());
   const total = peel.parts.filter((p) => p.hide !== undefined).length;
   const left = done ? 0 : total - open.size;
+  const hiddenBefore = (i) => peel.parts.slice(0, i).filter((p) => p.hide !== undefined).length;
   const lift = (i) => {
+    if (done || open.has(i)) return;
     const next = new Set(open).add(i);
     setOpen(next);
     if (next.size === total) onDone();
@@ -34,14 +81,12 @@ function PeelCard({ peel, done, onDone }) {
         <p>
           {peel.parts.map((p, i) => p.hide === undefined
             ? <span key={i}>{p.text}</span>
-            : done || open.has(i)
-              ? <mark key={i}>{p.hide}</mark>
-              : <button key={i} type="button" className="fc-tape" aria-label="Hidden words. Tap to peel the tape." onClick={() => lift(i)}><span aria-hidden="true">{p.hide}</span></button>)}
+            : <Tape key={i} text={p.hide} lifted={done || open.has(i)} delay={done && !open.has(i) ? hiddenBefore(i) * 160 : 0} onLift={() => lift(i)} />)}
         </p>
       </article>
       <div className="fc-bo" role="status">
         <img src={left ? boThink : boExplain} alt="" width="68" height="68" />
-        <p>{left ? `Say the hidden words first, then tap the tape. ${left} left.` : "Did you say them before you peeled? Be honest, it only helps you."}</p>
+        <p>{left ? `Say the hidden words first, then pull the tape off or tap it. ${left} left.` : "Did you say them before you peeled? Be honest, it only helps you."}</p>
       </div>
     </>
   );
