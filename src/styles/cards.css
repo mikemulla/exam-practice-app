@@ -108,5 +108,6 @@ body.dark-mode .fc-full li.wrong { color: #fca5a5; }
 @media (max-width: 700px) {
   .fc-start { grid-template-columns: 1fr; gap: 26px; padding: 26px 20px 20px; }
   .fc-deck { height: 164px; margin: 0 12px; }
+  .fc-deck b { font-size: 16px; -webkit-line-clamp: 4; line-clamp: 4; }
 }
 @media (prefers-reduced-motion: reduce) { .fc-tape { transition: none; } }

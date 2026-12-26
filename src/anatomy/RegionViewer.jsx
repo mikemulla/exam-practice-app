@@ -3,12 +3,14 @@
 // Each layer is its own small model file, fetched the first time it is switched on.
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, useGLTF, useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import AnatomyTopBar from "./AnatomyTopBar";
+import Studio from "./Studio";
 import { useRegionStore } from "./regionStore";
-import { KIND_LABEL, REGIONS, loadRegion, regionBase } from "./regions";
+import { KIND_LABEL, REGIONS, loadRegion, modelUrl, regionBase } from "./regions";
+import { getBoneFusion } from "./boneFusionData";
 import "./anatomy.css";
 import "./region.css";
 
@@ -21,7 +23,7 @@ const FRONT = new THREE.Vector3(0, 0.1, 1).normalize(); // camera sits in front 
 // ---- One layer (one model file) ---------------------------------------------
 function Layer({ base, layer, data, onReady }) {
   // useGLTF(url, draco, meshopt): the files are meshopt-compressed.
-  const { scene } = useGLTF(`${base}/${layer.file}`, false, true);
+  const { scene } = useGLTF(modelUrl(base, layer.file), false, true);
   const select = useRegionStore((s) => s.select);
 
   // Prepare once: every mesh gets its own material copy, so highlighting one never lights up another.
@@ -151,7 +153,6 @@ function CameraRig({ data }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls);
   const invalidate = useThree((s) => s.invalidate);
-  const light = useRef();
   const framed = useRef(null); // the region data the camera was last framed for
 
   useEffect(() => {
@@ -182,15 +183,7 @@ function CameraRig({ data }) {
     invalidate();
   }, [focusTick, controls, camera, data, invalidate]);
 
-  // A light that travels with the camera, so the back of the model is lit as well as the front.
-  useFrame(() => {
-    if (!light.current || !controls) return;
-    light.current.position.copy(camera.position);
-    light.current.target.position.copy(controls.target);
-    light.current.target.updateMatrixWorld();
-  });
-
-  return <directionalLight ref={light} intensity={1.7} />;
+  return null;
 }
 
 function LoadingNote() {
@@ -242,6 +235,18 @@ function StructureCard({ data }) {
           ))}
         </dl>
       )}
+      {s.layer === "bones" && (() => {
+        const fusion = getBoneFusion(s.id, s.name);
+        if (!fusion) return null;
+        return (
+          <dl className="rg-facts" style={{ marginTop: 10, padding: "8px 10px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10 }}>
+            <div><dt style={{ color: "#b45309" }}>Primary centre</dt><dd>{fusion.primary}</dd></div>
+            <div><dt style={{ color: "#b45309" }}>Secondary centre</dt><dd>{fusion.secondary}</dd></div>
+            <div><dt style={{ color: "#b45309" }}>Fusion</dt><dd>{fusion.fuses}</dd></div>
+            <div><dt style={{ color: "#b45309" }}>Clinical / forensic</dt><dd>{fusion.clinical}</dd></div>
+          </dl>
+        );
+      })()}
       {s.card && (
         <p className="anat-small">
           <Link to={`/anatomy-notes/${data.region}#${s.id}`}>Read the {data.title.toLowerCase()} study notes</Link>
@@ -457,8 +462,7 @@ export default function RegionViewer() {
                 camera={{ position: [0, 1.1, 3], fov: 35, near: 0.01, far: 50 }}
                 onPointerMissed={() => select(null)} // tap empty space to deselect
               >
-                <ambientLight intensity={0.85} />
-                <hemisphereLight args={["#ffffff", "#334155", 0.6]} />
+                <Studio />
                 <Suspense fallback={null}>
                   {data.layers.filter((l) => need[l.id]).map((l) => (
                     <LayerErrorBoundary key={l.id} label={l.label} onError={addError}>

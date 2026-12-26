@@ -6,6 +6,10 @@ import AnatomyTopBar from "./AnatomyTopBar";
 import { KIND_LABEL, REGIONS, SYSTEMS, loadRegion } from "./regions";
 import "./anatomy.css";
 import "./region.css";
+import "./anatomyGuesser.css";
+
+// The joint pages are still prototypes (ligaments not checked). Set to true to show the "By joint" tab.
+const JOINTS_READY = false;
 
 const count = (data, layer, kinds) =>
   data.structures.filter((s) => s.layer === layer && (!kinds || kinds.includes(s.kind))).length;
@@ -65,6 +69,14 @@ export default function AnatomyLibraryPage() {
           Prefer reading? <Link to="/anatomy-notes">Open the study notes for every region</Link>.
         </p>
 
+        <Link to="/anatomy/guesser" className="ag-entry-card">
+          <div>
+            <strong>3D Anatomy Guesser</strong>
+            <span>Spot the highlighted bone, muscle, nerve or vessel and beat your streak.</span>
+          </div>
+          <span className="ag-entry-cta">Play now →</span>
+        </Link>
+
         <input
           type="search"
           className="rg-search"
@@ -91,7 +103,45 @@ export default function AnatomyLibraryPage() {
             <div className="rg-seg" role="group" aria-label="Browse by">
               <button type="button" className={view === "region" ? "on" : ""} aria-pressed={view === "region"} onClick={() => setView("region")}>By region</button>
               <button type="button" className={view === "system" ? "on" : ""} aria-pressed={view === "system"} onClick={() => setView("system")}>By system</button>
+              {JOINTS_READY && (
+                <button type="button" className={view === "joint" ? "on" : ""} aria-pressed={view === "joint"} onClick={() => setView("joint")}>By joint</button>
+              )}
             </div>
+
+            {view === "joint" && (
+              <div className="rg-grid">
+                <Link to="/anatomy/knee" className="rg-tile ready">
+                  <strong>Knee joint</strong>
+                  <span className="anat-muted anat-small">ACL, PCL, MCL, LCL, menisci, flexion hinge &amp; fusion pins</span>
+                  <span className="rg-count">Schematic prototype</span>
+                </Link>
+                <Link to="/anatomy/elbow" className="rg-tile ready">
+                  <strong>Elbow joint</strong>
+                  <span className="anat-muted anat-small">CRITOE ossification pins, UCL, RCL &amp; annular ligament</span>
+                  <span className="rg-count">Schematic prototype</span>
+                </Link>
+                <Link to="/anatomy/ankle" className="rg-tile ready">
+                  <strong>Ankle joint</strong>
+                  <span className="anat-muted anat-small">ATFL, CFL, deltoid, syndesmosis &amp; malleolar fusion</span>
+                  <span className="rg-count">Schematic prototype</span>
+                </Link>
+                <Link to="/anatomy/shoulder" className="rg-tile ready">
+                  <strong>Shoulder joint</strong>
+                  <span className="anat-muted anat-small">Coracoclavicular, coracoacromial, GH &amp; clavicle fusion</span>
+                  <span className="rg-count">Schematic prototype</span>
+                </Link>
+                <Link to="/anatomy/hip" className="rg-tile ready">
+                  <strong>Hip joint</strong>
+                  <span className="anat-muted anat-small">Iliofemoral (Y), pubofemoral, ischiofemoral &amp; Risser sign</span>
+                  <span className="rg-count">Schematic prototype</span>
+                </Link>
+                <Link to="/anatomy/wrist" className="rg-tile ready">
+                  <strong>Wrist joint</strong>
+                  <span className="anat-muted anat-small">Radiocarpal ligaments &amp; carpal bone-age pins</span>
+                  <span className="rg-count">Schematic prototype</span>
+                </Link>
+              </div>
+            )}
 
             {view === "region" && (
               <div className="rg-grid">

@@ -1,0 +1,405 @@
+/* Knee joint interactive 3D spotter — matches Bambo 2.0 clinical studio look */
+.kj-page {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f6fa;
+  color: #0f2747;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+.kj-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+.kj-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0f2747;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.kj-back:hover {
+  background: #e2e8f0;
+}
+
+.kj-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kj-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kj-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #185fa5;
+  background: #eaf2fb;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.kj-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kj-stage {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  background: radial-gradient(circle at 50% 42%, #1d4073 0%, #0f2747 56%, #07162b 100%);
+  overflow: hidden;
+}
+
+.kj-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+.kj-views {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 20px rgba(7, 22, 43, 0.25);
+  z-index: 10;
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+}
+
+.kj-view-btn {
+  border: 0;
+  background: transparent;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kj-view-btn.active {
+  background: #185fa5;
+  color: #ffffff;
+}
+
+.kj-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.8);
+  background: rgba(7, 22, 43, 0.55);
+  padding: 4px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 8;
+}
+
+.kj-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 500;
+  pointer-events: none;
+  z-index: 12;
+}
+
+/* 3D pin dot floating on the selected structure */
+.kj-pin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #38bdf8;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Long atlas-style leader-line pins for epiphyseal fusion info */
+.kj-leader {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transform: translate(0, -50%);
+}
+
+.kj-leader-left {
+  flex-direction: row-reverse;
+  transform: translate(-100%, -50%);
+}
+
+.kj-leader-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f59e0b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 2px 8px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+  margin-left: -5px;
+}
+
+.kj-leader-left .kj-leader-dot {
+  margin-left: 0;
+  margin-right: -5px;
+}
+
+.kj-leader-line {
+  width: 44px;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+}
+
+.kj-leader-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f2747;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: 999px;
+  padding: 3px 9px;
+  box-shadow: 0 4px 14px rgba(7, 22, 43, 0.35);
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.kj-leader:hover .kj-leader-tag {
+  background: #fef3c7;
+  transform: scale(1.04);
+}
+
+.kj-leader.active .kj-leader-tag {
+  background: #fbbf24;
+  border-color: #d97706;
+  color: #0f2747;
+}
+
+.kj-leader.active .kj-leader-line {
+  background: #fbbf24;
+  height: 2px;
+}
+
+.kj-oss-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.kj-meta-oss {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.kj-pin-toggle.on {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+}
+
+/* Bottom info sheet (mobile) / side card (desktop) */
+.kj-sheet {
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 20px 20px 0 0;
+  padding: 14px 16px 16px;
+  box-shadow: 0 -8px 28px rgba(15, 39, 71, 0.14);
+  z-index: 15;
+  flex-shrink: 0;
+  max-height: 44dvh;
+  overflow-y: auto;
+}
+
+.kj-struct-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scrollbar-width: none;
+}
+
+.kj-struct-row::-webkit-scrollbar {
+  display: none;
+}
+
+.kj-chip {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f2747;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kj-chip.active {
+  background: #185fa5;
+  border-color: #185fa5;
+  color: #ffffff;
+}
+
+.kj-sel-name {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0 0 4px;
+  color: #0f2747;
+  letter-spacing: -0.01em;
+}
+
+.kj-sel-role {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.kj-meta {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 9px 11px;
+}
+
+.kj-meta strong {
+  color: #0f2747;
+}
+
+.kj-flex-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f2747;
+}
+
+.kj-flex-control input[type="range"] {
+  flex: 1;
+  accent-color: #185fa5;
+  cursor: pointer;
+}
+
+.kj-flex-control span {
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #185fa5;
+}
+
+.kj-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.kj-layer-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.kj-layer-btn.on {
+  background: #0f2747;
+  border-color: #0f2747;
+  color: #ffffff;
+}
+
+.kj-credit {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #64748b;
+}
+
+@media (min-width: 900px) {
+  .kj-body {
+    flex-direction: row;
+  }
+
+  .kj-sheet {
+    width: 360px;
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid #e2e8f0;
+    border-radius: 0;
+    box-shadow: -6px 0 24px rgba(15, 39, 71, 0.08);
+    padding: 20px;
+  }
+}

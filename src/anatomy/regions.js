@@ -20,6 +20,10 @@ export const SYSTEMS = [
 ];
 
 export const regionBase = (slug) => `/models/anatomy/${slug}`;
+// Change the number whenever the model files change, so browsers fetch the new ones at once
+// instead of showing yesterday's copy. The library and the guesser must use the same address.
+const MODELS_VERSION = 2;
+export const modelUrl = (base, file) => `${base}/${file}?v=${MODELS_VERSION}`;
 
 // Loads a region's list of structures (names, groups, which model part belongs to what).
 const cache = new Map();
