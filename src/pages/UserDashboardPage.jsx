@@ -84,13 +84,14 @@ function retakePath(result) {
   const topicId = idOf(result.topicId);
   if (result.mode === "mistakes" || result.mode === "review") return "/mistakes";
   if ((result.mode === "topic" || result.mode === "challenge") && topicId) return `/test/topic/${topicId}`;
+  if (result.mode === "short" && topicId) return `/test/topic/${topicId}?limit=${result.total || 10}`;
   if (result.mode === "random" && subjectId)
     return `/test/subject/${subjectId}?mode=random&limit=${result.total || 20}`;
   if (subjectId) return `/test/subject/${subjectId}`;
   return "/user";
 }
 
-const MODE_LABEL = { topic: "Topic test", subject: "Full subject test", random: "Random test", retry: "Retry of missed questions", mistakes: "Mistake practice", review: "Spaced review", challenge: "Challenge", insight: "Past-question practice" };
+const MODE_LABEL = { topic: "Topic test", subject: "Full subject test", random: "Random test", retry: "Retry of missed questions", mistakes: "Mistake practice", review: "Spaced review", challenge: "Challenge", insight: "Past-question practice", short: "Study plan test" };
 
 /* Per-topic stats from the result history (newest first). */
 function buildTopicStats(results) {
@@ -428,7 +429,7 @@ export default function UserDashboardPage() {
                     <p className="db-hero-label">{active.remaining > 0 ? "Unfinished test" : "Time ran out on your test"}</p>
                     <div>
                       <h2>{active.topicName || (active.mode === "mistakes" ? "Mistake practice" : active.mode === "random" ? "Random mix" : active.subjectName || "Your test")}</h2>
-                      <p>{active.subjectName}{active.mode === "topic" ? " · Topic test" : ""}</p>
+                      <p>{active.subjectName}{active.mode === "topic" ? " · Topic test" : active.mode === "short" ? " · Study plan test" : ""}</p>
                     </div>
                     <div>
                       <div className="db-hero-meta">

@@ -113,7 +113,7 @@ export default function TestResults({
     : missed === 1 ? `Review question ${first}` : result.score < result.total / 2 ? `Start with question ${first}`
     : `Review ${missed} missed questions`;
   const retake = {
-    challenge: "Practise topic", random: "New mix", mistakes: "Practise mistakes", review: "My review",
+    challenge: "Practise topic", random: "New mix", mistakes: "Practise mistakes", review: "My review", short: `${result.total} more`,
   }[meta.mode] || "Retake";
   const counts = { ok: cells.length - missed, bad: missed - skipped, skip: skipped };
   const showSubject = meta.subjectName && !testName.includes(meta.subjectName);
