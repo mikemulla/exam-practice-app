@@ -12,7 +12,7 @@ import AiTutorCard from "../components/AiTutorCard";
 import UiIcon from "../components/UiIcon";
 import "../styles/dashboard.css";
 import "../styles/student.css";
-import AdSlot from "../components/AdSlot";
+import TestResults, { ReviewNote } from "../components/TestResults";
 import { BookIcon } from "../components/StudyMode";
 import { getStudyMode } from "../lib/studyMode";
 import SaveCard from "../components/SaveCard";
@@ -49,19 +49,6 @@ const I = {
   clock: (<><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></>),
   check: <path d="m5 12 5 5 9-10" />,
 };
-
-function ScoreRing({ value }) {
-  const r = 44;
-  const c = 2 * Math.PI * r;
-  const color = value >= 80 ? "#15803D" : value >= 50 ? "#185FA5" : "#EA580C";
-  return (
-    <svg role="img" aria-label={`Score ${value} percent`} width="104" height="104" viewBox="0 0 104 104" style={{ flex: "none" }}>
-      <circle cx="52" cy="52" r={r} fill="none" stroke="var(--border-color)" strokeWidth="10" />
-      <circle cx="52" cy="52" r={r} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * value) / 100} ${c}`} transform="rotate(-90 52 52)" />
-      <text x="52" y="59" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="23" fontWeight="700" fill="currentColor">{value}%</text>
-    </svg>
-  );
-}
 
 function Sheet({ title, children, onClose }) {
   useEffect(() => {
@@ -273,7 +260,7 @@ function SubjectTestPage() {
   const [answers, setAnswers] = useState({});
   const [flagged, setFlagged] = useState(() => new Set());
   const [timeLeft, setTimeLeft] = useState(0);
-  const [sheet, setSheet] = useState(null); // grid | finish | exit
+  const [sheet, setSheet] = useState(null); // grid | finish | exit | actions
   const [gradeError, setGradeError] = useState("");
   const [result, setResult] = useState(null);
   const [review, setReview] = useState({ list: [], pos: 0, kind: "mistakes" });
@@ -690,7 +677,9 @@ function SubjectTestPage() {
   const isCorrect = (q) => answers[q._id] != null && answers[q._id] === q.correctAnswer;
   const mistakes = questions.filter((q) => !isCorrect(q));
   const openReview = (kind, startId, ai = false) => {
-    const list = kind === "mistakes" ? mistakes : questions;
+    const list = kind === "mistakes" ? mistakes
+      : kind === "flagged" ? questions.filter((q) => flagged.has(q._id)) : questions;
+    if (!list.length) return;
     const pos = Math.max(0, startId ? list.findIndex((q) => q._id === startId) : 0);
     setReview({ list, pos, kind, ai });
     setPhase("review");
@@ -738,16 +727,24 @@ function SubjectTestPage() {
     const p = pct(result.score, result.total);
     const change = result.previous ? p - pct(result.previous.score, result.previous.total) : null;
     const countsForBoard = !tutor && !result.stopped && !["retry", "mistakes", "review", "challenge", "insight"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
+    const allowChallenge = !tutor && !result.stopped && result.resultId && ["subject", "topic", "random"].includes(meta.mode);
+    const retry = !result.stopped && result.resultId && mistakes.length > 0
+      ? () => navigate(`/test/subject/${meta.subjectId}?retry=${result.resultId}`) : null;
     return (
-      <div className="tt">
+      <div className="tt br-results">
         <header className="tt-plain-top">
           <div className="tt-top-inner">
             <button type="button" className="tt-icon-btn" aria-label="Back to topics" onClick={backToTopics}><Svg size={22}>{I.back}</Svg></button>
             <h1 style={{ flex: 1 }}>{result.stopped ? "Corrections" : "Results"}</h1>
-            <button type="button" className="st-btn st-btn-text" onClick={() => navigate("/user-dashboard")}>Home</button>
+            <button type="button" className="st-btn st-btn-text" onClick={() => navigate("/user-dashboard")} aria-label="Home">
+              <Svg><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></Svg>
+            </button>
+            <button type="button" className="tt-icon-btn br-more" aria-label="More actions" onClick={() => setSheet("actions")}>
+              <Svg><path d="M4 12h.1m7.9 0h.1m7.9 0h.1" strokeWidth="3.5" /></Svg>
+            </button>
           </div>
         </header>
-        <main className="tt-body" style={{ paddingBottom: 40 }}>
+        <main className="tt-body br-content">
           {result.challenge && (
             <section className="rs-card ch-result-cta">
               <p><UiIcon name="swords" size={18} /> {meta.challenge?.creatorName || "Your classmate"}'s score is unlocked</p>
@@ -770,28 +767,21 @@ function SubjectTestPage() {
             </div>
           )}
 
-          <section className="rs-card rs-score">
-            <ScoreRing value={p} />
-            <div className="rs-meta">
-              <p>{testName}</p>
-              <h2>{result.score} of {result.total} correct</h2>
-              {change !== null && change !== 0 && (
-                <p className={change > 0 ? "rs-up" : "rs-down"}>
-                  {change > 0 ? "↑" : "↓"} {Math.abs(change)} point{Math.abs(change) === 1 ? "" : "s"} on your last try
-                </p>
-              )}
-              {change === 0 && <p>Same as your last try</p>}
-              {!result.stopped && <p>Finished in {fmtDuration(result.timeTaken)}</p>}
-            </div>
-          </section>
+          <TestResults
+            {...{ result, meta, testName, questions, flagged, change, countsForBoard }}
+            cells={shareInfo.cells}
+            duration={fmtDuration(result.timeTaken)}
+            onReview={openReview}
+            onTopics={backToTopics}
+            onRetry={retry}
+            onRetake={retake}
+            onShare={result.stopped ? null : () => setShareOpen(true)}
+            onChallenge={allowChallenge ? () => setChallengeOpen(true) : null}
+            onBlind={tutor && blindLink ? () => navigate(blindLink) : null}
+            moreOpen={sheet === "actions"}
+            onCloseMore={() => setSheet(null)}
+          />
           {meta.practice && <PracticeSetNote />}
-
-          {isPerfect && (
-            <div className="rs-perfect">
-              <span aria-hidden="true" style={{ fontSize: 22 }}>🎯</span>
-              <span>Perfect score!{countsForBoard ? " This counts towards your leaderboard position." : ""}</span>
-            </div>
-          )}
 
           {result.badges.map((b) => (
             <div className="rs-card" key={b.key || b.title} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -800,43 +790,6 @@ function SubjectTestPage() {
             </div>
           ))}
 
-          {/* Right under the score: every student reads it, so the ad is seen. */}
-          <AdSlot place="results" />
-
-                    <section className="rs-card">
-            <div className="rs-head">
-              <h2>Every question</h2>
-              <span>✓ right · ✕ wrong · – skipped · orange ring = flagged</span>
-            </div>
-            <div className="rs-grid">
-              {questions.map((q, i) => {
-                const ok = isCorrect(q);
-                const skipped = answers[q._id] == null;
-                return (
-                  <button
-                    key={q._id}
-                    type="button"
-                    className={`rs-cell ${ok ? "ok" : skipped ? "skip" : "bad"}${flagged.has(q._id) ? " flagged" : ""}`}
-                    aria-label={`Question ${i + 1}: ${ok ? "right" : skipped ? "skipped" : "wrong"}${flagged.has(q._id) ? ", flagged" : ""}`}
-                    onClick={() => openReview("all", q._id)}
-                  >
-                    {i + 1} {ok ? "✓" : skipped ? "–" : "✕"}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {!result.stopped && (
-            <button type="button" className="st-btn st-btn-lg sh-open" onClick={() => setShareOpen(true)}>
-              <UiIcon name="share" size={18} /> Share my score
-            </button>
-          )}
-          {!tutor && !result.stopped && result.resultId && ["subject", "topic", "random"].includes(meta.mode) && (
-            <button type="button" className="st-btn st-btn-outline st-btn-lg sh-open" onClick={() => setChallengeOpen(true)}>
-              <UiIcon name="swords" size={19} /> Challenge a classmate
-            </button>
-          )}
           {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
           {challengeOpen && <ChallengeSheet resultId={result.resultId} info={shareInfo} onClose={() => setChallengeOpen(false)} />}
 
@@ -855,29 +808,6 @@ function SubjectTestPage() {
           )}
           {!result.stopped && <ReminderPrompt context="results" />}
 
-          <section className="rs-stack">
-            {mistakes.length > 0 ? (
-              <button type="button" className="st-btn st-btn-lg" onClick={() => openReview("mistakes")}>
-                Review my {mistakes.length} mistake{mistakes.length === 1 ? "" : "s"}
-              </button>
-            ) : (
-              <button type="button" className="st-btn st-btn-lg" onClick={() => openReview("all")}>Read the explanations</button>
-            )}
-            {result.resultId && mistakes.length > 0 && (
-              <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={() => navigate(`/test/subject/${meta.subjectId}?retry=${result.resultId}`)}>
-                Retry only the {mistakes.length} I missed
-              </button>
-            )}
-            <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={retake}>
-              {meta.mode === "challenge" ? "Practise this topic" : meta.mode === "random" ? "New random mix" : meta.mode === "mistakes" ? "Practise my remaining mistakes" : meta.mode === "review" ? "Back to my review" : "Retake the whole test"}
-            </button>
-            {tutor && blindLink && (
-              <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={() => navigate(blindLink)}>
-                <Svg size={17} stroke={2.2}>{I.clock}</Svg> Take it in Blind for the leaderboard
-              </button>
-            )}
-            <button type="button" className="st-btn st-btn-text st-btn-lg" onClick={backToTopics}>Back to topics</button>
-          </section>
         </main>
       </div>
     );
@@ -890,7 +820,12 @@ function SubjectTestPage() {
     const qNumber = questions.findIndex((x) => x._id === q._id) + 1;
     const mine = answers[q._id] ?? null;
     const wrong = mine !== q.correctAnswer;
-    const label = review.kind === "mistakes" ? `Mistake ${review.pos + 1} of ${review.list.length}` : `Question ${review.pos + 1} of ${review.list.length}`;
+    const group = review.kind === "mistakes" ? "Missed" : review.kind === "flagged" ? "Flagged" : "Question";
+    const label = `${group} ${review.pos + 1} of ${review.list.length}`;
+    const backToResults = () => {
+      setPhase("results");
+      window.scrollTo({ top: 0 });
+    };
     const move = (d) => {
       setReview((r) => ({ ...r, pos: r.pos + d }));
       window.scrollTo({ top: 0 });
@@ -899,7 +834,7 @@ function SubjectTestPage() {
       <div className="tt">
         <header className="tt-plain-top">
           <div className="tt-top-inner">
-            <button type="button" className="tt-icon-btn" aria-label="Back to results" onClick={() => setPhase("results")}><Svg size={22}>{I.back}</Svg></button>
+            <button type="button" className="tt-icon-btn" aria-label="Back to results" onClick={backToResults}><Svg size={22}>{I.back}</Svg></button>
             <div style={{ flex: 1, minWidth: 0 }}>
               <h1>{label}</h1>
               <p>Question {qNumber}{mine == null ? " · skipped" : ""}</p>
@@ -933,10 +868,7 @@ function SubjectTestPage() {
             })}
           </div>
           {q.explanation && (
-            <div className="rv-expl">
-              <strong>Explanation</strong>
-              {q.explanation}
-            </div>
+            <ReviewNote corrected={meta.mode === "retry" && !wrong}>{q.explanation}</ReviewNote>
           )}
           {q.explanation && <SaveCard key={`c${q._id}`} questionId={q._id} sessionId={meta.sessionId} cards={cards} />}
           {wrong && !result?.stopped && result?.resultId && <MistakeTutor key={q._id} resultId={result.resultId} questionId={q._id} autoOpen={Boolean(review.ai)} correctAnswer={q.correctAnswer} myAnswer={mine} />}
@@ -964,7 +896,7 @@ function SubjectTestPage() {
             {review.pos < review.list.length - 1 ? (
               <button type="button" className="st-btn" onClick={() => move(1)}>Next</button>
             ) : (
-              <button type="button" className="st-btn" onClick={() => setPhase("results")}>Back to results</button>
+              <button type="button" className="st-btn" onClick={backToResults}>Back to results</button>
             )}
           </div>
         </main>

@@ -31,7 +31,11 @@ export default function AdSlot({ place = "page", className = "" }) {
     return () => ro.disconnect();
   }, [s.ready, s.adFree]);
 
-  const unit = ((place === "results" || place === "topics") && UNITS.native)
+  // The results banner follows the controls in normal document flow. Choose only a size that fits.
+  const compact = place === "testResults";
+  const unit = compact
+    ? [UNITS.wide, UNITS.bar].find((item) => item && width >= item.width)
+    : ((place === "results" || place === "topics") && UNITS.native)
     || (UNITS.wide && width >= UNITS.wide.width ? UNITS.wide : null)
     || (UNITS.box && width >= UNITS.box.width ? UNITS.box : null)
     || (!width ? null : UNITS.native);
@@ -58,7 +62,7 @@ export default function AdSlot({ place = "page", className = "" }) {
   }, [unitName, loadedAt]);
 
   // Tell the phone bar when this box is on screen, so only one ad shows at a time.
-  const visible = shown && s.ready && !s.adFree && result.state !== "empty";
+  const visible = shown && s.ready && !s.adFree && result.state !== "empty" && (!compact || Boolean(unit));
   useEffect(() => {
     const el = box.current;
     if (!visible || !el || typeof IntersectionObserver === "undefined") return undefined;
@@ -72,17 +76,17 @@ export default function AdSlot({ place = "page", className = "" }) {
   }, [visible]);
 
   if (!shown || !s.ready || s.adFree) return null;
-  if (!UNITS.wide && !UNITS.box && !UNITS.native) return null;
+  if (compact ? !UNITS.bar && !UNITS.wide : !UNITS.wide && !UNITS.box && !UNITS.native) return null;
   // Once no ad showed, keep the box hidden until the page changes.
   if (result.state === "empty") return null;
   const mine = result.unit === unitName ? result : { state: "loading", height: 0 };
 
   const height = unit?.type === "native" && mine.height ? Math.min(Math.max(mine.height, 100), 600) : unit?.height;
   return (
-    <aside ref={box} className={`bmb-ad ${className}`} aria-label="Advertisement">
+    <aside ref={box} className={`bmb-ad ${className}`} data-banner={compact ? unitName || "pending" : undefined} aria-label="Advertisement">
       <div className="bmb-ad-top">
         <span>Advertisement</span>
-        {s.payments && <Link to="/ad-free">Remove ads · {naira(s.priceNaira)} for {s.periodDays} days</Link>}
+        {s.payments && <Link to="/ad-free">{compact ? "Remove ads" : `Remove ads · ${naira(s.priceNaira)} for ${s.periodDays} days`}</Link>}
       </div>
       {unit && (
         <div className="bmb-ad-frame" style={{ minHeight: height }}>
