@@ -15,6 +15,8 @@ import "../styles/student.css";
 import AdSlot from "../components/AdSlot";
 import { BookIcon } from "../components/StudyMode";
 import { getStudyMode } from "../lib/studyMode";
+import SaveCard from "../components/SaveCard";
+import { CARDS_PATH, useSavedCards } from "../lib/flashcards";
 
 /* ── helpers ─────────────────────────────────────────── */
 
@@ -288,6 +290,8 @@ function SubjectTestPage() {
   const [resumed, setResumed] = useState(false);
   const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | failed
   const sessionIdRef = useRef(null);
+  // "Save as flashcard" under explanations: in Tutor mode, and when reading answers after a test.
+  const cards = useSavedCards(phase === "results" || phase === "review" || (phase === "test" && study === "tutor"));
   const endAtRef = useRef(0);
   const finishingRef = useRef(false);
   const celebratedRef = useRef(false);
@@ -338,6 +342,7 @@ function SubjectTestPage() {
         endAtRef.current = Date.now() + remaining * 1000;
         setMeta({
           mode: data.mode || "subject",
+          sessionId: data.sessionId,
           subjectId,
           topicId,
           subjectName: subjectRes?.data?.name || "",
@@ -835,6 +840,13 @@ function SubjectTestPage() {
           {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
           {challengeOpen && <ChallengeSheet resultId={result.resultId} info={shareInfo} onClose={() => setChallengeOpen(false)} />}
 
+          {cards.fresh.size > 0 && (
+            <button type="button" className="fc-link" onClick={() => navigate(CARDS_PATH)}>
+              <i aria-hidden="true" />
+              <span><b>You saved {cards.fresh.size} flashcard{cards.fresh.size === 1 ? "" : "s"}</b>{cards.fresh.size === 1 ? "It comes" : "They come"} back tomorrow</span>
+              <em>My cards</em>
+            </button>
+          )}
           {!result.stopped && result.resultId && mistakes.length > 0 && (
             <AiTutorCard missed={mistakes.length} onStart={() => openReview("mistakes", null, true)} />
           )}
@@ -926,6 +938,7 @@ function SubjectTestPage() {
               {q.explanation}
             </div>
           )}
+          {q.explanation && <SaveCard key={`c${q._id}`} questionId={q._id} sessionId={meta.sessionId} cards={cards} />}
           {wrong && !result?.stopped && result?.resultId && <MistakeTutor key={q._id} resultId={result.resultId} questionId={q._id} autoOpen={Boolean(review.ai)} correctAnswer={q.correctAnswer} myAnswer={mine} />}
           <div className="rv-report">
             {reported.has(q._id) ? (
@@ -1043,6 +1056,7 @@ function SubjectTestPage() {
                 {shown.explanation}
               </div>
             )}
+            {shown.explanation && <SaveCard key={`c${current._id}`} questionId={current._id} sessionId={meta.sessionId} cards={cards} />}
             <div className="rv-report">
               {reported.has(current._id) ? (
                 <span>✓ Thanks, you reported this question. We&apos;ll check it.</span>

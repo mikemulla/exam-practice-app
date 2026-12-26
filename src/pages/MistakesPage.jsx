@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import StudentHeader from "../components/StudentHeader";
 import BamboLoader from "../components/BamboLoader";
@@ -9,6 +9,10 @@ import AdSlot from "../components/AdSlot";
 import AdBar from "../components/AdBar";
 import "../styles/dashboard.css";
 import "../styles/student.css";
+import "../styles/cards.css";
+import { CARDS_PATH, getCardCounts } from "../lib/flashcards";
+
+const CardsPage = lazy(() => import("./CardsPage")); // My cards: /mistakes?view=cards
 
 const relDay = (d) => {
   const days = Math.round((Date.now() - new Date(d).getTime()) / 86400000);
@@ -19,18 +23,30 @@ const relDay = (d) => {
 };
 
 export default function MistakesPage() {
+  const [params] = useSearchParams();
+  if (params.get("view") !== "cards") return <ReviewPage />;
+  return (
+    <Suspense fallback={<BamboLoader message="Getting your cards" />}>
+      <CardsPage />
+    </Suspense>
+  );
+}
+
+function ReviewPage() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [review, setReview] = useState(null);
   const [openedAt] = useState(() => Date.now());
   const [study, setStudy] = useStudyMode(); // Blind or Tutor for reviews and mistake practice
   const [error, setError] = useState("");
+  const [cards, setCards] = useState(null); // saved flashcards: { total, due }
   const [subject, setSubject] = useState("all");
   const [shown, setShown] = useState(20);
 
   useEffect(() => {
     const opts = { _tokenType: "user" };
     const tz = new Date().getTimezoneOffset();
+    getCardCounts().then(setCards).catch(() => {});
     api.get(`/api/tests/review?tz=${tz}`, opts).then((res) => setReview(res.data)).catch(() => setReview({ dueToday: 0, inSchedule: 0, subjects: [], week: [] }));
     api
       .get("/api/tests/mistakes", opts)
@@ -95,6 +111,14 @@ export default function MistakesPage() {
               </div>
             )}
           </section>
+        )}
+
+        {cards && (
+          <button type="button" className="fc-link" onClick={() => navigate(CARDS_PATH)}>
+            <i aria-hidden="true" />
+            <span><b>My cards</b>{cards.total === 0 ? "Save any explanation as a flashcard and find it here" : cards.due > 0 ? `${cards.due} flashcard${cards.due === 1 ? "" : "s"} due today` : `${cards.total} saved, none due today`}</span>
+            <em>Open</em>
+          </button>
         )}
 
         <AdSlot place="review" />
