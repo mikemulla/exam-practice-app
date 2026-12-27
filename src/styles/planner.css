@@ -219,3 +219,5 @@ body.dark-mode .sp-card-bar { background: rgba(148,163,184,.2); }
   .sp-exams li { flex-wrap: wrap; }
   .sp-exam-actions { width: 100%; justify-content: flex-end; }
 }
+
+.sp-add-essay { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }

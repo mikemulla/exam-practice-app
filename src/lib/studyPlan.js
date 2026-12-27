@@ -11,6 +11,7 @@ export const updateExam = (id, exam) => api.put(`/api/study-plan/exams/${id}`, e
 export const deleteExam = (id) => api.delete(`/api/study-plan/exams/${id}`, USER).then((r) => r.data);
 export const tickTask = (key, done) => api.put(`/api/study-plan/today/${encodeURIComponent(key)}`, { done }, USER).then((r) => r.data);
 export const catchUp = () => api.post("/api/study-plan/catch-up", {}, USER).then((r) => r.data);
+export const addEssay = () => api.post("/api/study-plan/today/essay", {}, USER).then((r) => r.data);
 export const pinTopic = (topicId) => api.post("/api/study-plan/pinned", { topicId }, USER).then((r) => r.data);
 export const saveReminders = (emails) => api.put("/api/study-plan/settings", { emails }, USER).then((r) => r.data);
 export const unpinTopic = (topicId) => api.delete(`/api/study-plan/pinned/${topicId}`, USER).then((r) => r.data);

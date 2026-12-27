@@ -5,7 +5,7 @@ import AdBar from "../components/AdBar";
 import { reminderState, turnOnReminders, turnOffReminders } from "../lib/push";
 import BamboLoader from "../components/BamboLoader";
 import {
-  getPlan, getMonth, getPlanSubjects, addExam, updateExam, deleteExam, tickTask, catchUp, pinTopic, unpinTopic, saveReminders,
+  getPlan, getMonth, getPlanSubjects, addExam, updateExam, deleteExam, tickTask, catchUp, addEssay, pinTopic, unpinTopic, saveReminders,
   longDate, shortDate, daysText, dayDate, calendarHref,
 } from "../lib/studyPlan";
 import "../styles/dashboard.css";
@@ -76,6 +76,14 @@ export default function StudyPlanPage() {
     try {
       const r = await catchUp();
       setNote(r.moved ? `Moved ${r.moved} task${r.moved === 1 ? "" : "s"} to today.` : "Those tasks are already in today's plan.");
+      await load();
+    } catch (e) { setNote(e.message); } finally { setBusy(""); }
+  };
+  const addOneEssay = async () => {
+    setBusy("essay");
+    try {
+      const r = await addEssay();
+      setNote(`${r.title} added to today.`);
       await load();
     } catch (e) { setNote(e.message); } finally { setBusy(""); }
   };
@@ -162,7 +170,7 @@ export default function StudyPlanPage() {
               <span className="db-small">{progress.done} of {progress.total} done · about {progress.minutes} min</span>
             </div>
             {tasks.length === 0 && <p className="sp-muted">Nothing planned today. Check your exam's subjects have topics with questions.</p>}
-            {tasks.some((t) => t.auto) && <p className="sp-muted sp-hint">Tests and missed questions tick themselves when you finish them. Tick the rest yourself.</p>}
+            {tasks.some((t) => t.auto) && <p className="sp-muted sp-hint">Tests, missed questions and essays tick themselves when you finish them. Tick the rest yourself.</p>}
             <ul className="sp-tasks">
               {tasks.map((t) => (
                 <li key={t.key} className={`sp-task${t.done ? " done" : ""}`}>
@@ -180,12 +188,17 @@ export default function StudyPlanPage() {
                   <span className="sp-task-body">
                     <strong>{t.title}</strong>
                     <span>{t.detail}{t.carried ? ` · from ${shortDate(t.carried)}` : ""} · {t.minutes} min</span>
-                    {t.doneByTest && <em>Done: you finished the test</em>}
+                    {t.doneByTest && <em>{t.type === "essay" ? "Done: you read the answer" : "Done: you finished the test"}</em>}
                   </span>
                   {t.link && <button type="button" className="st-btn st-btn-outline sp-go" onClick={() => navigate(t.link)}>{t.done ? "Again" : "Start"}</button>}
                 </li>
               ))}
             </ul>
+            {data.canAddEssay && (
+              <button type="button" className="st-btn st-btn-outline sp-add-essay" disabled={busy === "essay"} onClick={addOneEssay}>
+                <Icon d={TASK_ICONS.essay} /> {busy === "essay" ? "Adding…" : "Add an essay question"}
+              </button>
+            )}
           </section>
         )}
 
@@ -426,6 +439,8 @@ function ExamForm({ exam, preset, minuteChoices, today, onClose, onSaved }) {
   const [name, setName] = useState(exam?.name || preset?.name?.slice(0, 60) || "");
   const [date, setDate] = useState(exam?.date || preset?.date || "");
   const [minutes, setMinutes] = useState(exam?.minutesPerDay || 45);
+  const [essays, setEssays] = useState(() => new Set(exam?.essays || [])); // essay papers it covers
+  const [papers, setPapers] = useState([]);
   const [chosen, setChosen] = useState(() => new Set(exam?.subjectIds || preset?.subjectIds || []));
   const [subjects, setSubjects] = useState(null);
   const [level, setLevel] = useState(null);
@@ -443,8 +458,15 @@ function ExamForm({ exam, preset, minuteChoices, today, onClose, onSaved }) {
       // An event may list subjects this student can't open; keep only theirs.
       const mine = new Set(list.map((x) => x.id));
       setChosen((c) => new Set([...c].filter((id) => mine.has(id))));
+      const groups = d.essays || [];
+      setPapers(groups);
+      const open = new Set(groups.map((g) => g.key));
+      // Exams saved before essays could be picked have been using the papers of their own subjects.
+      setEssays(new Set(exam && !exam.essays
+        ? groups.filter((g) => g.matches.some((id) => exam.subjectIds.includes(id))).map((g) => g.key)
+        : [...(exam?.essays || [])].filter((k) => open.has(k))));
     }).catch((e) => setError(e.message));
-  }, []);
+  }, [exam]);
   useEffect(() => {
     const esc = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
@@ -455,6 +477,12 @@ function ExamForm({ exam, preset, minuteChoices, today, onClose, onSaved }) {
   const shown = (subjects || []).filter((s) => (search ? s.name.toLowerCase().includes(search.toLowerCase()) : s.level === showLevel));
   const toggle = (id) => setChosen((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
+  const suits = (g) => g.matches?.some((id) => chosen.has(id));
+  const paperRows = papers
+    .filter((g) => g.level === level || suits(g) || essays.has(g.key))
+    .sort((a, b) => suits(b) - suits(a)); // papers of the picked subjects first
+  const toggleEssay = (key) => setEssays((c) => { const n = new Set(c); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+
   const save = async (e) => {
     e.preventDefault();
     setError("");
@@ -463,7 +491,7 @@ function ExamForm({ exam, preset, minuteChoices, today, onClose, onSaved }) {
     if (!chosen.size) return setError("Pick at least one subject.");
     setSaving(true);
     try {
-      const body = { name: name.trim(), date, subjectIds: [...chosen], minutesPerDay: minutes, ...(!exam && preset?.eventId ? { eventId: preset.eventId } : {}) };
+      const body = { name: name.trim(), date, subjectIds: [...chosen], minutesPerDay: minutes, ...(subjects ? { essays: [...essays] } : {}), ...(!exam && preset?.eventId ? { eventId: preset.eventId } : {}) };
       if (exam) await updateExam(exam.id, body); else await addExam(body);
       await onSaved(exam ? "Exam updated. Today's plan has been rebuilt." : "Exam added. Here's your plan for today.");
     } catch (err) { setError(err.message); setSaving(false); }
@@ -505,6 +533,20 @@ function ExamForm({ exam, preset, minuteChoices, today, onClose, onSaved }) {
             ))}
           </div>
         </div>
+        {paperRows.length > 0 && (
+          <div className="sp-field">
+            <span>Essays it covers {essays.size > 0 && <b className="sp-count">{essays.size} picked</b>}</span>
+            <small className="sp-muted">Optional. Bambo shuffles these past questions in with your quick reviews and MCQs.</small>
+            <div className="sp-subjects">
+              {paperRows.map((g) => (
+                <label key={g.key} className={`sp-subj${essays.has(g.key) ? " on" : ""}`}>
+                  <input type="checkbox" checked={essays.has(g.key)} onChange={() => toggleEssay(g.key)} />
+                  <span>{g.subject} · {g.exam}<small>{g.level !== level ? `${g.level}L · ` : ""}{g.papers} paper{g.papers === 1 ? "" : "s"} · {g.questions} question{g.questions === 1 ? "" : "s"} · {g.from === g.to ? g.from : `${g.from}–${g.to}`}</small></span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="sp-field">
           <span>Time each day</span>
           <div className="st-chips">
