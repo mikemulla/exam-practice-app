@@ -115,13 +115,14 @@ export default function TestResults({
   const retake = {
     challenge: "Practise topic", random: "New mix", mistakes: "Practise mistakes", review: "My review", short: `${result.total} more`,
   }[meta.mode] || "Retake";
+  // The same tests the leaderboard accepts (see countsForBoard in SubjectTestPage).
+  const blindCounts = meta.mode === "random" ? result.total >= 20 : ["topic", "subject"].includes(meta.mode) && result.total >= 5;
   const counts = { ok: cells.length - missed, bad: missed - skipped, skip: skipped };
   const showSubject = meta.subjectName && !testName.includes(meta.subjectName);
   const extras = (
     <div className="br-extra" onClick={moreOpen ? onCloseMore : undefined}>
       {(perfect || missed > 0) && <button type="button" onClick={() => onReview("all")}><BookIcon /> Read all explanations</button>}
       {onRetry && <button type="button" onClick={onRetry}><UiIcon name="rotate" /> {missed === 1 ? "Retry the question I missed" : `Retry only the ${missed} I missed`}</button>}
-      {onBlind && <button type="button" onClick={onBlind}><UiIcon name="clock" /> Take it in Blind mode</button>}
       {!perfect && <button type="button" onClick={onTopics}><UiIcon name="chevron" />Back to topics</button>}
     </div>
   );
@@ -148,6 +149,12 @@ export default function TestResults({
             onClick={perfect ? onTopics : () => onReview(missed ? "mistakes" : "all")}>
             {primary} <Mark name="next" />
           </button>
+          {onBlind && (
+            <button type="button" className="br-blind" onClick={onBlind}>
+              <UiIcon name="clock" />
+              <span>Try in Blind mode<small>{blindCounts ? "Timed. A perfect score counts on the leaderboard." : "Timed, with answers at the end."}</small></span>
+            </button>
+          )}
           <div className="br-shortcuts">
             {onShare && <button type="button" onClick={onShare}><UiIcon name="share" />Share</button>}
             {onChallenge && <button type="button" onClick={onChallenge}><UiIcon name="swords" />Challenge</button>}
