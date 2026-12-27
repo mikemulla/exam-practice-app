@@ -45,7 +45,8 @@ const Chevron = () => (
 function Section({ section: s, fold }) {
   const folded = useMemo(() => (fold ? foldSection(s) : null), [fold, s]);
   const [open, setOpen] = useState(() => new Set());
-  const all = folded && open.size === folded.points.length;
+  const taps = folded ? folded.points.flatMap((p, i) => (p.blocks.length ? [i] : [])) : [];
+  const all = folded && open.size === taps.length;
   const toggle = (i) => setOpen((was) => { const n = new Set(was); if (n.has(i)) n.delete(i); else n.add(i); return n; });
   return (
     <section className="es-sec" aria-label={s.heading}>
@@ -57,11 +58,11 @@ function Section({ section: s, fold }) {
         <>
           {folded.before.map((b, j) => <Block key={j} b={b} />)}
           <div className="es-fold-top">
-            <span>{folded.points.length} points{folded.label && `: ${folded.label.replace(/\*\*/g, "")}`}</span>
-            <button type="button" onClick={() => setOpen(all ? new Set() : new Set(folded.points.keys()))}>{all ? "Close all" : "Open all"}</button>
+            <span>{folded.points.filter((p) => !p.group).length} points{folded.label && `: ${folded.label.replace(/\*\*/g, "")}`}</span>
+            <button type="button" onClick={() => setOpen(all ? new Set() : new Set(taps))}>{all ? "Close all" : "Open all"}</button>
           </div>
           <div className="es-fold">
-            {folded.points.map((p, i) => (
+            {folded.points.map((p, i) => p.group ? <h4 key={i}>{p.group}</h4> : !p.blocks.length ? <p key={i} className="es-fold-plain">{p.title}</p> : (
               <div key={i} className={open.has(i) ? "open" : undefined}>
                 <button type="button" aria-expanded={open.has(i)} onClick={() => toggle(i)}><span>{p.title}</span><Chevron /></button>
                 {open.has(i) && <div className="es-fold-body">{p.blocks.map((b, j) => <Block key={j} b={b} />)}</div>}

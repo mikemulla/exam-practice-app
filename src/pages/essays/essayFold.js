@@ -8,7 +8,7 @@ const MIN_POINTS = 3;
 const MAX_TITLE = 80;
 
 // "**Heading:** the rest" → { title, rest }. "**Stroke** presents with…" keeps its whole sentence as
-// the text, so it still reads properly. null when it doesn't start with a short bold heading.
+// the text, so it still reads properly. Only a heading → rest is "". null when it doesn't start with a short bold heading.
 export function splitLead(text) {
   const m = /^\*\*([^*]+)\*\*\s*([:.]?)\s*([\s\S]*)$/.exec(String(text || "").trim());
   if (!m) return null;
@@ -17,13 +17,16 @@ export function splitLead(text) {
   if (!title || title.length > MAX_TITLE) return null;
   const heading = /[:.]$/.test(raw) || Boolean(m[2]);
   const rest = m[3].trim();
+  if (!/[a-z0-9]/i.test(rest)) return { title, rest: "" };
   return { title, rest: heading ? rest && rest[0].toUpperCase() + rest.slice(1) : String(text).trim() };
 }
 
 const isNote = (b) => b.type === "note";
 const leads = (list) => list.filter((t) => splitLead(t)).length;
 
-// → { before: [blocks], points: [{ title, blocks }], notes: [blocks], label }, or null when it shouldn't fold.
+// → { before: [blocks], points, notes: [blocks], label }, or null when it shouldn't fold.
+// A point is { title, blocks } to tap, { title, blocks: [] } when there is nothing more to show, or
+// { group: "1. Pathogenesis" }: a section title that the points after it belong to.
 export function foldSection(section) {
   const body = section?.body || [];
   const notes = body.filter(isNote);
@@ -38,16 +41,19 @@ export function foldSection(section) {
 
   if (leads(paragraphs) >= MIN_POINTS) {
     // Headed paragraphs: lists and tables belong to the heading above them.
-    for (const b of main) {
+    main.forEach((b, i) => {
       const lead = b.type === "p" ? splitLead(b.text) : null;
-      if (lead) points.push({ title: lead.title, blocks: lead.rest ? [{ type: "p", text: lead.rest }] : [] });
+      const next = main[i + 1];
+      const headsNext = lead && !lead.rest && next?.type === "p" && splitLead(next.text);
+      if (headsNext) points.push({ group: lead.title, blocks: [] });
+      else if (lead) points.push({ title: lead.title, blocks: lead.rest ? [{ type: "p", text: lead.rest }] : [] });
       else attach(b);
-    }
+    });
   } else {
     for (const b of main) {
       const items = b.type === "list" ? b.items || [] : [];
       if (items.length >= MIN_POINTS && leads(items) === items.length) {
-        for (const item of items) { const lead = splitLead(item); points.push({ title: lead.title, blocks: [{ type: "p", text: lead.rest || item }] }); }
+        for (const item of items) { const lead = splitLead(item); points.push({ title: lead.title, blocks: lead.rest ? [{ type: "p", text: lead.rest }] : [] }); }
       } else if (b.type === "table" && b.columns?.length === 2 && (b.rows || []).length >= MIN_POINTS && b.rows.every((r) => splitLead(r[0]) || words(r[0]) <= 8)) {
         // A two-column table reads better on a phone as one point per row.
         label = b.columns.join(" → ");
@@ -60,6 +66,6 @@ export function foldSection(section) {
       } else attach(b);
     }
   }
-  if (points.length < MIN_POINTS || points.some((p) => !p.blocks.length)) return null;
+  if (points.filter((p) => p.blocks.length).length < MIN_POINTS) return null;
   return { before, points, notes, label };
 }

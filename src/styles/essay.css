@@ -257,7 +257,12 @@ body.dark-mode .es-face.missing { background: #6b4a1c; }
 .es-fold-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--text-secondary); }
 .es-fold-top button { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--button-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .es-fold { margin-bottom: 14px; border-top: 1px solid var(--border-color); }
-.es-fold > div + div { border-top: 1px solid var(--border-color); }
+.es-fold > * + * { border-top: 1px solid var(--border-color); }
+.es-fold > h4 { margin: 0; padding: 20px 0 8px; font-size: 14.5px; line-height: 1.4; font-weight: 700; color: #0e3d6e; }
+.es-fold > h4:first-child { padding-top: 14px; }
+.es-fold > h4 + * { border-top: 0; }
+body.dark-mode .es-fold > h4 { color: #93c5fd; }
+.es-fold > .es-fold-plain { margin: 0; min-height: 48px; box-sizing: border-box; display: flex; align-items: center; padding: 9px 0; font-size: 15.5px; line-height: 1.35; font-weight: 600; }
 .es-fold:last-child { margin-bottom: 4px; }
 .es-fold > div > button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 15.5px; line-height: 1.35; font-weight: 600; text-align: left; cursor: pointer; }
 .es-fold > div > button:focus-visible, .es-fold-top button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; border-radius: 6px; }
