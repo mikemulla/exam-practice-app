@@ -18,6 +18,11 @@ import { getStudyMode } from "../lib/studyMode";
 import SaveCard from "../components/SaveCard";
 import ComicTutor, { ComicOpening } from "../components/ComicTutor";
 import { CARDS_PATH, useSavedCards } from "../lib/flashcards";
+import { forgetTest, isLocalId, keepProgress, keepTest } from "../lib/offline/tests";
+import { sendWaiting } from "../lib/offline/sync";
+import { useOffline } from "../lib/offline/net";
+import OfflineNote from "../components/OfflineNote";
+import boHelp from "../assets/bo/dr-bo-support.webp";
 
 /* ── helpers ─────────────────────────────────────────── */
 
@@ -231,6 +236,22 @@ function ReportSheet({ question, onClose, onSent }) {
 
 /* ── page ────────────────────────────────────────────── */
 
+// Finished without internet, for a test that only the server can mark.
+function TestWaiting({ name, total, answered, onLeave }) {
+  return (
+    <div className="tt">
+      <div className="tt-body of-wait">
+        <img src={boHelp} alt="" width="128" height="128" />
+        <h1>Your test is safe</h1>
+        <p>{name}: {answered} of {total} answered. There&apos;s no internet right now, so it can&apos;t be marked yet.</p>
+        <p><b>It sends by itself when you&apos;re back online</b>, and your score shows here. You can close Bambo.</p>
+        <button type="button" className="st-btn st-btn-lg" onClick={sendWaiting}>Try now</button>
+        <button type="button" className="st-btn st-btn-outline st-btn-lg" onClick={onLeave}>Study a saved topic</button>
+      </div>
+    </div>
+  );
+}
+
 function SubjectTestPage() {
   const params = useParams();
   const [searchParams] = useSearchParams();
@@ -276,6 +297,7 @@ function SubjectTestPage() {
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
 
+  const offline = useOffline();
   const [resumed, setResumed] = useState(false);
   const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | failed
   const sessionIdRef = useRef(null);
@@ -325,6 +347,7 @@ function SubjectTestPage() {
           ]);
         if (cancelled) return;
         sessionIdRef.current = data.sessionId;
+        if (!resumeId || !isLocalId(resumeId)) keepTest(data, subjectRes?.data, topicRes?.data);
         finishingRef.current = false;
         celebratedRef.current = false;
         const duration = Number(data.duration) > 0 ? Number(data.duration) : 300;
@@ -405,6 +428,47 @@ function SubjectTestPage() {
     };
   }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, wantTutor, attempt, navigate, insightTopic, sameAs]);
 
+  /* the marked test, straight away or once a test finished without internet has been sent */
+  const showResult = useCallback((data, stopped = false) => {
+    const byId = new Map((data.review || []).map((r) => [String(r.questionId), r]));
+    setQuestions((prev) =>
+      prev.map((q) => {
+        const r = byId.get(String(q._id));
+        return r ? { ...q, correctAnswer: r.correctAnswer, explanation: r.explanation } : q;
+      }),
+    );
+    if (!stopped && data.unlockedBadges?.length) {
+      try { sessionStorage.setItem("newBadge", JSON.stringify(data.unlockedBadges[0])); } catch { /* ignore */ }
+    }
+    setResult({
+      score: Number(data.score || 0),
+      total: Number(data.total || 0),
+      timeTaken: Number(data.timeTaken || 0),
+      stopped: Boolean(data.stopped),
+      resultId: data.resultId || null,
+      localId: data.localId || null,
+      previous: data.previous || null,
+      badges: data.unlockedBadges || [],
+      inviteReward: data.inviteReward || null,
+      challenge: data.challenge || null,
+    });
+    setPhase("results");
+    window.scrollTo({ top: 0 });
+  }, []);
+  useEffect(() => {
+    const onSent = ({ detail }) => {
+      if (detail.id !== sessionIdRef.current) return;
+      if (detail.what === "result" && detail.data?.resultId) setResult((r) => (r?.localId === detail.id ? { ...r, resultId: detail.data.resultId } : r));
+      if (detail.what === "submit" && detail.data) showResult(detail.data);
+      if (detail.what === "submit" && detail.error) {
+        setGradeError("This test session has expired, so it can't be marked. Please start the test again.");
+        setPhase("gradeError");
+      }
+    };
+    window.addEventListener("bambo:sent", onSent);
+    return () => window.removeEventListener("bambo:sent", onSent);
+  }, [showResult]);
+
   /* submit to the server for marking */
   const finishTest = useCallback(
     async (stopped) => {
@@ -422,29 +486,10 @@ function SubjectTestPage() {
         );
         if (sessionIdRef.current !== sessionId) return;
         const data = res.data || {};
-        const byId = new Map((data.review || []).map((r) => [String(r.questionId), r]));
-        setQuestions((prev) =>
-          prev.map((q) => {
-            const r = byId.get(String(q._id));
-            return r ? { ...q, correctAnswer: r.correctAnswer, explanation: r.explanation } : q;
-          }),
-        );
-        if (!stopped && data.unlockedBadges?.length) {
-          try { sessionStorage.setItem("newBadge", JSON.stringify(data.unlockedBadges[0])); } catch { /* ignore */ }
-        }
-        setResult({
-          score: Number(data.score || 0),
-          total: Number(data.total || questions.length),
-          timeTaken: Number(data.timeTaken || 0),
-          stopped: Boolean(data.stopped),
-          resultId: data.resultId || null,
-          previous: data.previous || null,
-          badges: data.unlockedBadges || [],
-          inviteReward: data.inviteReward || null,
-          challenge: data.challenge || null,
-        });
-        setPhase("results");
-        window.scrollTo({ top: 0 });
+        // No internet: the answers are safe on the phone and go by themselves later.
+        if (data.waiting) { setPhase("waiting"); window.scrollTo({ top: 0 }); return; }
+        forgetTest(sessionId);
+        showResult(data, stopped);
       } catch (err) {
         if (sessionIdRef.current !== sessionId) return;
         finishingRef.current = false;
@@ -457,7 +502,7 @@ function SubjectTestPage() {
         setPhase("gradeError");
       }
     },
-    [questions, answers],
+    [questions, answers, showResult],
   );
 
   /* autosave: answers, flags and position, a moment after each change */
@@ -469,6 +514,10 @@ function SubjectTestPage() {
     }),
     [answers, flagged, index],
   );
+  // A copy on the phone after every tap, in case the network or the app goes.
+  useEffect(() => {
+    if (phase === "test" && sessionIdRef.current) keepProgress(sessionIdRef.current, progressBody(), revealed);
+  }, [phase, progressBody, revealed]);
   const firstSaveRef = useRef(true);
   useEffect(() => {
     if (phase !== "test" || !sessionIdRef.current) return undefined;
@@ -481,7 +530,7 @@ function SubjectTestPage() {
       setSaveState("saving");
       api
         .put(`/api/tests/${sessionId}/progress`, progressBody(), { _tokenType: "user" })
-        .then(() => setSaveState("saved"))
+        .then((r) => setSaveState(r.data?.phone || isLocalId(sessionId) ? "phone" : "saved"))
         .catch(() => setSaveState("failed"));
     }, 1200);
     return () => clearTimeout(t);
@@ -490,7 +539,7 @@ function SubjectTestPage() {
   useEffect(() => {
     if (phase !== "test") return undefined;
     const flush = () => {
-      if (!sessionIdRef.current || finishingRef.current) return;
+      if (!sessionIdRef.current || finishingRef.current || isLocalId(sessionIdRef.current)) return;
       try {
         fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/tests/${sessionIdRef.current}/progress`, {
           method: "PUT",
@@ -569,7 +618,7 @@ function SubjectTestPage() {
       setRevealed((prev) => ({ ...prev, [qid]: r }));
       if (r.selectedAnswer && r.selectedAnswer !== answers[qid]) setAnswers((prev) => ({ ...prev, [qid]: r.selectedAnswer }));
     } catch (err) {
-      setCheckError(err?.data?.message || err?.response?.data?.message || "Couldn't check that answer. Check your connection and try again.");
+      setCheckError(err?.data?.message || err?.response?.data?.message || (err?.status ? "Couldn't check that answer. Please try again." : "No internet, so this answer can't be checked yet. It's saved on your phone: try again when you're back online."));
     } finally {
       setChecking(false);
     }
@@ -647,7 +696,8 @@ function SubjectTestPage() {
   const insightLink = meta.mode === "insight" && meta.insight?.topicId ? `/test/subject/${meta.subjectId}?mode=insight&topic=${meta.insight.topicId}` : null;
   // From the study plan: 10 questions of a topic. "Again" brings the ones not answered yet.
   const planLink = meta.mode === "short" && meta.topicId ? `/test/topic/${meta.topicId}?limit=${questions.length}` : null;
-  const same = result?.resultId ? `&same=${result.resultId}` : "";
+  const doneId = result?.resultId || (result?.stopped ? null : result?.localId); // a test on the phone has its own id until it is sent
+  const same = doneId ? `&same=${doneId}` : "";
   const blindLink = planLink
     ? `${planLink}&study=blind${same}`
     : meta.mode === "topic" && meta.topicId
@@ -702,6 +752,8 @@ function SubjectTestPage() {
   if (phase === "grading")
     return <BamboLoader message="Marking your answers" tip="Your answers are checked on our server, so every score is fair." />;
 
+  if (phase === "waiting") return <TestWaiting name={testName} total={questions.length} answered={answeredCount} onLeave={() => navigate("/saved")} />;
+
   if (phase === "error" || phase === "gradeError") {
     const expired = gradeError.includes("expired");
     return (
@@ -737,11 +789,11 @@ function SubjectTestPage() {
     };
     const p = pct(result.score, result.total);
     const change = result.previous ? p - pct(result.previous.score, result.previous.total) : null;
-    const countsForBoard = !tutor && !result.stopped && !["retry", "mistakes", "review", "challenge", "insight", "short"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
+    const countsForBoard = !tutor && !result.stopped && !result.localId && !["retry", "mistakes", "review", "challenge", "insight", "short"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
     // Match challengeRoutes and utils/challenges. Score never determines access.
     const standard = ["subject", "topic", "random", "short"].includes(meta.mode);
     const tooLong = questions.length > 100;
-    const canShareAttempt = !tutor && !result.stopped && result.resultId && standard && !tooLong;
+    const canShareAttempt = !tutor && !result.stopped && result.resultId && !result.localId && standard && !tooLong;
     const challengeSetup = () => {
       const useSameTest = !tooLong && standard && blindLink && meta.subjectId;
       const destination = useSameTest ? blindLink : meta.subjectId
@@ -777,8 +829,8 @@ function SubjectTestPage() {
         </Sheet>
       );
     };
-    const retry = !result.stopped && result.resultId && mistakes.length > 0
-      ? () => navigate(`/test/subject/${meta.subjectId}?retry=${result.resultId}`) : null;
+    const retry = !result.stopped && doneId && mistakes.length > 0
+      ? () => navigate(`/test/subject/${meta.subjectId}?retry=${doneId}`) : null;
     return (
       <div className={tutor ? "tt br-results cc-results" : "tt br-results"}>
         <header className="tt-plain-top">
@@ -809,7 +861,8 @@ function SubjectTestPage() {
           {result.stopped && (
             <div className="rs-banner">You stopped this test, so it wasn't saved and doesn't count. Here are the corrections for the questions you answered.</div>
           )}
-          {tutor && !result.stopped && (
+          {result.localId && !result.stopped && <OfflineNote sent={Boolean(result.resultId)} />}
+          {tutor && !result.stopped && !result.localId && (
             <div className="rs-banner tutor" role="note">
               <BookIcon size={18} />
               <span><b>Tutor mode.</b> This score is saved to your results and Review, but it isn&apos;t on the leaderboard.</span>
@@ -854,7 +907,7 @@ function SubjectTestPage() {
           {!result.stopped && result.resultId && mistakes.length > 0 && (
             <AiTutorCard missed={mistakes.length} onStart={() => openReview("mistakes", null, true)} />
           )}
-          {!result.stopped && !result.resultId && (
+          {!result.stopped && !result.resultId && !result.localId && (
             <div className="rs-banner">Your score was marked, but the tutor isn't available for this attempt.</div>
           )}
           {!result.stopped && <ReminderPrompt context="results" />}
@@ -992,6 +1045,7 @@ function SubjectTestPage() {
         </div>
       </header>
 
+      {offline && <p className="of-bar" role="status">No internet. Keep going, your answers are safe.</p>}
       <main className={shown ? "tt-body cc-checked" : "tt-body"}>
         <div className="tt-tags">
           {tutor ? (
@@ -1005,6 +1059,7 @@ function SubjectTestPage() {
           {isFlagged && <span className="tt-tag flag">Flagged for review</span>}
           {resumed && saveState === "idle" && <span className="tt-tag ok">Welcome back, your answers are here</span>}
           {saveState === "saved" && <span className="tt-save">✓ Saved</span>}
+          {saveState === "phone" && <span className="tt-save ok">✓ Saved on this phone</span>}
           {saveState === "saving" && <span className="tt-save">Saving…</span>}
           {saveState === "failed" && <span className="tt-save bad">Not saved, check your connection</span>}
         </div>

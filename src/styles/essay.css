@@ -276,3 +276,6 @@ body.dark-mode .es-fold > h4 { color: #93c5fd; }
 .es-tip img { position: absolute; right: 4px; bottom: -8px; }
 body.dark-mode .es-tip { background: rgba(202,138,4,.14); border-color: rgba(250,204,21,.32); color: #fde68a; }
 @media (prefers-reduced-motion: reduce) { .es-peek img { animation: none; } .es-fold svg { transition: none; } }
+
+/* Dr. Bo's drawing under a Diagram note */
+.es-note .bp-open, .es-note .bp { color: var(--text-primary); }

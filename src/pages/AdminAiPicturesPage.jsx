@@ -87,7 +87,7 @@ export default function AdminAiPicturesPage() {
         )}
         {stats && (
           <p className="aip-note">
-            Prices: a new picture is {stats.prices.newPicture} AI credits, a saved picture {stats.prices.savedPicture}; each student's first picture is free. Failed pictures are refunded automatically.
+            Prices: a new picture is {stats.prices.newPicture} AI credits, a saved picture {stats.prices.savedPicture}; each student gets one free picture a day. Failed pictures are refunded automatically.
             {" "}To save space, a picture nobody opens for {stats.keepDays} days is cleared automatically ({num(stats.expired)} so far); pictures you approve are always kept.
           </p>
         )}

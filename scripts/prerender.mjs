@@ -32,4 +32,20 @@ for (const path of publicPaths) {
 await writeFile(resolve(output, "404.html"), htmlFor("/404", render("/404")));
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${publicPaths.map(path => `  <url><loc>${SITE_URL}${path}</loc></url>`).join("\n")}\n</urlset>\n`;
 await writeFile(resolve(output, "sitemap.xml"), sitemap);
+// The files to keep on a student's phone so Bambo opens without internet (src/lib/offline/shell.js).
+const manifest = JSON.parse(await readFile(resolve(output, ".vite/manifest.json"), "utf8"));
+function filesOf(key, seen = new Set(), files = new Set()) {
+  const m = manifest[key];
+  if (!m || seen.has(key)) return files;
+  seen.add(key);
+  files.add(`/${m.file}`);
+  for (const f of m.css || []) files.add(`/${f}`);
+  for (const k of m.imports || []) filesOf(k, seen, files);
+  return files;
+}
+const core = filesOf("index.html");
+const extra = new Set([...filesOf("src/pages/essays/EssayApp.jsx")].filter(f => !core.has(f)));
+for (const m of Object.values(manifest)) if (/^src\/assets\/(bo|festive)\//.test(m.src || "")) extra.add(`/${m.file}`);
+if (core.size < 2 || extra.size < 2) throw new Error("The list of offline files is empty: check the manifest.");
+await writeFile(resolve(output, "offline-files.json"), JSON.stringify({ core: [...core], extra: [...extra] }));
 console.log(`Prerendered ${publicPaths.length} public pages, a private shell and a 404 page.`);

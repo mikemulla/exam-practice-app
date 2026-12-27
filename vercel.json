@@ -570,6 +570,10 @@
       "destination": "/app-shell.html"
     },
     {
+      "source": "/saved",
+      "destination": "/app-shell.html"
+    },
+    {
       "source": "/essays",
       "destination": "/app-shell.html"
     },
@@ -742,6 +746,15 @@
     },
     {
       "source": "/request-subject",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/saved",
       "headers": [
         {
           "key": "X-Robots-Tag",

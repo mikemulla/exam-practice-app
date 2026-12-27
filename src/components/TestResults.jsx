@@ -116,7 +116,7 @@ export default function TestResults({
     challenge: "Practise topic", random: "New mix", mistakes: "Practise mistakes", review: "My review", short: `${result.total} more`,
   }[meta.mode] || "Retake";
   // The same tests the leaderboard accepts (see countsForBoard in SubjectTestPage).
-  const blindCounts = meta.mode === "random" ? result.total >= 20 : ["topic", "subject"].includes(meta.mode) && result.total >= 5;
+  const blindCounts = result.localId ? false : meta.mode === "random" ? result.total >= 20 : ["topic", "subject"].includes(meta.mode) && result.total >= 5;
   const counts = { ok: cells.length - missed, bad: missed - skipped, skip: skipped };
   const showSubject = meta.subjectName && !testName.includes(meta.subjectName);
   const extras = (

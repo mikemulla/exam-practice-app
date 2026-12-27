@@ -1,5 +1,8 @@
 import { jwtDecode } from "jwt-decode";
 import api from "./api";
+import { isOffline } from "./offline/net";
+
+const GRACE = 60 * 24 * 60 * 60 * 1000;
 
 // Is a student logged in on this device right now? (Safe to call only in the browser.)
 export function hasStudentSession() {
@@ -8,7 +11,8 @@ export function hasStudentSession() {
     const token = localStorage.getItem("userToken");
     if (!token) return false;
     const d = jwtDecode(token);
-    return d.role === "user" && Boolean(d.userId) && (!d.exp || d.exp * 1000 > Date.now());
+    // A login that ran out still opens what they saved while there's no internet to renew it.
+    return d.role === "user" && Boolean(d.userId) && (!d.exp || d.exp * 1000 + (isOffline() ? GRACE : 0) > Date.now());
   } catch {
     return false;
   }

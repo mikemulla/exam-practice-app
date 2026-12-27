@@ -9,6 +9,7 @@ import AdBar from "../components/AdBar";
 import BamboLoader from "../components/BamboLoader";
 import { StudyModeSwitch, TutorNews } from "../components/StudyMode";
 import { useStudyMode } from "../lib/studyMode";
+import { OfflineStrip, SaveOffline } from "../components/SaveOffline";
 import "../styles/dashboard.css";
 import "../styles/student.css";
 
@@ -98,7 +99,7 @@ export default function TopicSelectionPage() {
           else status = "work";
         }
         const missed = last ? Number(last.total) - Number(last.score) : 0;
-        return { topic: t, attempts, last, best, status, missed, canRetry: Boolean(last && last.sessionId && missed > 0) };
+        return { topic: t, attempts, last, best, status, missed, canRetry: Boolean(last && (last.sessionId || last.offline) && missed > 0) };
       })
       .sort((a, b) => String(a.topic.name).localeCompare(String(b.topic.name), undefined, { numeric: true }));
   }, [topics, results]);
@@ -207,6 +208,8 @@ export default function TopicSelectionPage() {
           </button>
         </section>
 
+        <OfflineStrip kind="topic" />
+
         <section className="st-panel" aria-label="Topics">
           <div className="st-toolbar">
             <div className="st-chips" role="group" aria-label="Filter topics">
@@ -284,6 +287,7 @@ export default function TopicSelectionPage() {
                       >
                         {r.status === "none" ? "Start" : r.status === "master" ? "Practise again" : "Practise"}
                       </button>
+                      {count > 0 && <SaveOffline kind="topic" id={r.topic._id} name={r.topic.name} />}
                     </div>
                   </div>
                   {/* One native ad after the third topic (or the last, in a short list): students scroll here to find their topic. */}

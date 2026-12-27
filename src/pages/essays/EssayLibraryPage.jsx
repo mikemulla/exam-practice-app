@@ -5,6 +5,7 @@ import BamboLoader from "../../components/BamboLoader";
 import AdSlot from "../../components/AdSlot";
 import AdBar from "../../components/AdBar";
 import boExplain from "../../assets/bo/bo-explain.webp";
+import { OfflineStrip } from "../../components/SaveOffline";
 import { U, creditsLine, levelLabel, marksText } from "./essayKit";
 
 const FILTERS = [["all", "All papers"], ["unread", "Not started"], ["saved", "Saved questions"]];
@@ -64,6 +65,8 @@ export default function EssayLibraryPage() {
           <button type="button" className="st-btn" onClick={() => navigate(`/essays/q/${data.resume.questionId}`)}>Open</button>
         </section>
       )}
+
+      {!none && <OfflineStrip kind="essay" />}
 
       <div className="es-layout">
         <div className="es-col">

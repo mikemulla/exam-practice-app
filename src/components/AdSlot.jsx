@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ADS, UNITS, adsShown, naira, reportBoxInView, useAdStatus } from "../lib/ads";
+import { useOffline } from "../lib/offline/net";
 import "../styles/ads.css";
 
 const FRAME_ORIGIN = new URL(ADS.frame).origin;
@@ -15,7 +16,8 @@ export default function AdSlot({ place = "page", className = "" }) {
   const frame = useRef(null);
   const [width, setWidth] = useState(0);
   const [result, setResult] = useState({ unit: "", state: "loading", height: 0 });
-  const shown = adsShown();
+  const offline = useOffline(); // no ads without internet
+  const shown = adsShown() && !offline;
 
   useEffect(() => {
     const el = box.current;

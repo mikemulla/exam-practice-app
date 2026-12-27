@@ -1,4 +1,6 @@
 import axios from "axios";
+import { answerHere, noticeAnswer, onlyHere } from "./offline/local";
+import { isOffline, markOnline } from "./offline/net";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
@@ -7,6 +9,40 @@ const api = axios.create({
     "Content-Type": "application/json",
   },
 });
+
+// Students' requests: ask the server; when it can't be reached, answer from what they saved on the phone.
+const network = axios.getAdapter(["xhr", "http", "fetch"]);
+const here = async (config) => {
+  try {
+    const data = await answerHere(config);
+    return data === undefined ? null : { data, status: 200, statusText: "OK", headers: {}, config, request: null };
+  } catch (e) {
+    if (!e.localStatus) return null; // storage trouble: carry on as if nothing was saved
+    throw new axios.AxiosError(e.message, "ERR_BAD_REQUEST", config, null, { status: e.localStatus, data: { message: e.message }, headers: {}, config });
+  }
+};
+api.defaults.adapter = async (config) => {
+  const student = config._tokenType === "user" && !config._direct && typeof indexedDB !== "undefined";
+  if (student && ((await onlyHere(config).catch(() => false)) || isOffline())) {
+    const saved = await here(config);
+    if (saved) return saved;
+  }
+  try {
+    const res = await network(config);
+    markOnline();
+    if (student) {
+      let data = res.data;
+      try { data = typeof data === "string" ? JSON.parse(data) : data; } catch { /* not JSON */ }
+      noticeAnswer(config, data).catch(() => {});
+    }
+    return res;
+  } catch (e) {
+    if (e.response) markOnline();
+    const saved = student && !e.response && !axios.isCancel(e) ? await here(config) : null;
+    if (saved) return saved;
+    throw e;
+  }
+};
 
 const ADMIN_ROUTE_PATTERNS = [
   "/api/auth/admin-login",

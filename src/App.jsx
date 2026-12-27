@@ -51,6 +51,8 @@ import StudyGuidePage from "./pages/StudyGuidePage";
 import BamboLoader from "./components/BamboLoader";
 import JoinPage from "./pages/JoinPage";
 import ChallengePage from "./pages/ChallengePage";
+import SavedPage from "./pages/SavedPage"; // saved for offline: must be in the main bundle
+import OfflineGuard from "./components/OfflineGuard";
 
 // three.js is large, so the 3D viewers are only downloaded when someone opens them.
 import { AnatomyNotesIndex, AnatomyNotesRegion } from "./anatomy/AnatomyNotesPage";
@@ -77,6 +79,7 @@ export function AppRoutes() {
   return (
     <>
       <RouteMetadata />
+      <OfflineGuard />
       <Routes>
         {/* Public routes */}
         <Route element={<PublicLayout />}>
@@ -110,6 +113,14 @@ export function AppRoutes() {
           element={
             <ProtectedUserRoute>
               <UserDashboardPage />
+            </ProtectedUserRoute>
+          }
+        />
+        <Route
+          path="/saved"
+          element={
+            <ProtectedUserRoute>
+              <SavedPage />
             </ProtectedUserRoute>
           }
         />

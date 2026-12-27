@@ -1,6 +1,7 @@
 /* Bambo service worker: makes the app installable and loads faster on repeat visits.
-   It never caches API calls, so scores and answers always come from the server. */
-const VERSION = "bambo-v2";
+   It never caches API calls: what students save for offline is kept by the app itself (src/lib/offline). */
+const VERSION = "bambo-v3";
+const OFFLINE = "bambo-offline"; // the app's own files, kept by src/lib/offline/shell.js
 const SHELL = ["/app-shell.html", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -9,7 +10,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== OFFLINE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
@@ -39,10 +40,19 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Pages: always try the network first (fresh content), fall back when offline.
-  if (req.mode === "navigate") {
-    event.respondWith(fetch(req).catch(() => caches.match("/offline.html")));
-  }
+  if (req.mode === "navigate") event.respondWith(openPage(req, url));
 });
+
+// No internet, or nothing back after 8 seconds: open the copy of the app on this phone, marked so it knows.
+async function openPage(req, url) {
+  const saved = url.pathname.startsWith("/admin") ? null : await caches.match("/app-shell.html", { cacheName: OFFLINE });
+  const page = fetch(req).catch(() => null);
+  if (!saved) return (await page) || caches.match("/offline.html");
+  const res = await Promise.race([page, new Promise((done) => setTimeout(done, 8000, null))]);
+  if (res) return res;
+  const html = (await saved.text()).replace("<head>", '<head><meta name="bambo-offline" content="1">');
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
 
 // Daily reminder notifications sent by the server (see /api/push on the backend).
 self.addEventListener("push", (event) => {

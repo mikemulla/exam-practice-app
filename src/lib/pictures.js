@@ -3,11 +3,13 @@ import api from "./api";
 // Dr. Bo's teaching pictures. A `source` is either
 //   { kind: "review", topicId }                      a quick review
 //   { kind: "question", resultId, questionId }        a question from a submitted test
+//   { kind: "essay", questionId, section, block }     a diagram note in a detailed essay answer
 const USER = { _tokenType: "user" };
 
 const params = (source) =>
   source.kind === "review"
     ? { kind: "review", topicId: source.topicId }
+    : source.kind === "essay" ? { kind: "essay", questionId: source.questionId, section: source.section, block: source.block }
     : { kind: "question", resultId: source.resultId, questionId: source.questionId };
 
 export async function pictureQuote(source) {
@@ -15,8 +17,8 @@ export async function pictureQuote(source) {
   return r.data;
 }
 
-export async function askForPicture(source, request = "") {
-  const r = await api.post("/api/pictures", { ...params(source), ...(request.trim() ? { request: request.trim() } : {}) }, USER);
+export async function askForPicture(source, request = "", free = false) {
+  const r = await api.post("/api/pictures", { ...params(source), ...(request.trim() ? { request: request.trim() } : {}), ...(free ? { free: true } : {}) }, USER);
   return r.data;
 }
 

@@ -95,9 +95,10 @@ export default function AdFreePage() {
         <section className="af-card" aria-label="What you get">
           <ul className="af-list">
             <li><span>No ads on your dashboard, hubs or results, on every device you log in on.</span></li>
+            <li><span>Save as many topics and essay papers as you like to study without internet. The free plan keeps 3 of each.</span></li>
             <li><span>Pay by card, bank transfer or USSD on Paystack's secure page. Bambo never sees your card.</span></li>
             <li><span>No auto-renew. When your {s.periodDays} days end, ads come back and nothing is charged.</span></li>
-            <li><span>All questions and features stay the same whether you pay or not.</span></li>
+            <li><span>Every question, answer and explanation stays free whether you pay or not.</span></li>
           </ul>
           <p className="af-fine">Paying helps keep Bambo running and growing. Questions about a payment? Use the Contact page and include your payment reference.</p>
         </section>

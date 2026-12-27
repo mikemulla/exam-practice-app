@@ -9,7 +9,7 @@ const POLL_MS = 3000;
 const GIVE_UP_MS = 7 * 60 * 1000;
 
 // "Draw it" button: Dr. Bo draws a labelled teaching picture of a quick review or a missed question.
-// Pictures cost AI credits from the student's balance (first one free); saved pictures are cheaper.
+// Pictures cost AI credits from the student's balance (one free a day); saved pictures are cheaper.
 export default function BoPicture({ source, label = "Still not clicking? Let Dr. Bo draw it", compact = false }) {
   const [open, setOpen] = useState(false);
   const [quote, setQuote] = useState(null);
@@ -83,12 +83,13 @@ export default function BoPicture({ source, label = "Still not clicking? Let Dr.
   async function ask() {
     setBusy(true); setError(null); setReported(false);
     try {
-      const p = await askForPicture(source, askOwn ? request : "");
+      const p = await askForPicture(source, askOwn ? request : "", Boolean(quote?.firstFree));
       if (!alive.current) return;
       setQuote((q) => (q ? { ...q, firstFree: q.firstFree && !p.free, balance: Math.max(0, (q.balance || 0) - (p.charged || 0)) } : q));
       await follow(p);
     } catch (err) {
       if (alive.current) setError({ message: err?.message || "Dr. Bo couldn't start the picture.", credits: err?.data?.reason === "credits" });
+      if (alive.current && ["free_full", "free_used"].includes(err?.data?.reason)) setQuote((q) => (q ? { ...q, firstFree: false, freeFull: err.data.reason === "free_full" } : q));
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -149,9 +150,9 @@ export default function BoPicture({ source, label = "Still not clicking? Let Dr.
             ) : (
               <><b>Dr. Bo draws a new picture.</b> It takes about a minute.</>
             )}
-            <span className="bp-cost">{free ? "Free · your first picture" : `${price} AI credits`}</span>
+            <span className="bp-cost">{free ? "Free · today's picture" : `${price} AI credits`}</span>
           </p>
-          {!free && <p className="bp-muted">You have {quote.balance} AI credits. Pictures use your credit balance, not the free daily credits.</p>}
+          {!free && <p className="bp-muted">{quote.freeFull ? "Today's free drawings are finished. There are more tomorrow. " : "You've used today's free picture. The next one is free tomorrow. "}You have {quote.balance} AI credits in your balance.</p>}
 
           {askOwn ? (
             <label className="bp-own">
@@ -163,7 +164,7 @@ export default function BoPicture({ source, label = "Still not clicking? Let Dr.
                 placeholder="e.g. show where the T sign comes from"
                 onChange={(e) => setRequest(e.target.value)}
               />
-              <small>A request of your own is always a new picture ({quote.priceNew} credits{free ? ", or free as your first" : ""}).</small>
+              <small>A request of your own is always a new picture ({quote.priceNew} credits{free ? ", or today's free one" : ""}).</small>
             </label>
           ) : (
             <button type="button" className="bp-link" onClick={() => setAskOwn(true)}>Ask for something specific instead</button>

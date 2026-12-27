@@ -4,6 +4,7 @@ import api from "../../lib/api";
 import BamboLoader from "../../components/BamboLoader";
 import AdSlot from "../../components/AdSlot";
 import AdBar from "../../components/AdBar";
+import { SaveOffline } from "../../components/SaveOffline";
 import { U, levelLabel, marksText } from "./essayKit";
 
 // /essays/paper/:id: every question on one paper.
@@ -43,7 +44,7 @@ export default function EssayPaperPage() {
         </div>
         {firstUnread && <Link className="st-btn" to={`/essays/q/${firstUnread.id}`}>{read === 0 ? "Start with question " : read === questions.length ? "Go over question " : "Continue with question "}{firstUnread.label}</Link>}
       </div>
-      <p className="es-count">{read} of {questions.length} read</p>
+      <div className="es-count-row"><p className="es-count">{read} of {questions.length} read</p><SaveOffline kind="essay" id={paper.id} name={`${paper.subject} ${paper.year}`} /></div>
       <ol className="es-qlist es-paper es-paper-all">
         {questions.map((q) => (
           <li key={q.id}>

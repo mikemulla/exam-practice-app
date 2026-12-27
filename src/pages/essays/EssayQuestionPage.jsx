@@ -12,6 +12,8 @@ import { EssayAnswer, Inline } from "./EssayAnswer";
 import { foldSection } from "./essayFold";
 import BoPeek from "./BoPeek";
 import { faceFor, writingMood } from "./boMood";
+import { useOffline } from "../../lib/offline/net";
+import "../../styles/offline.css";
 import { U, creditsLine, marksText } from "./essayKit";
 
 const TABS = [
@@ -34,6 +36,7 @@ export default function EssayQuestionPage({ id }) {
   const [boOpen, setBoOpen] = useState(false);
   const saved = useRef({ points: "", timer: null });
   const answerRef = useRef(null);
+  const offline = useOffline();
 
   useEffect(() => {
     let alive = true;
@@ -125,6 +128,7 @@ export default function EssayQuestionPage({ id }) {
 
       <div className="es-qgrid">
         <div className="es-qcol">
+          {offline && <p className="of-bar in-page" role="status">No internet. You can read the answer and write your points. Bo needs internet.</p>}
           <section className="es-qcard" aria-labelledby="es-q-title">
             <div className="es-qcard-top">
               <h1 id="es-q-title">Question {q.label}</h1>
@@ -156,7 +160,7 @@ export default function EssayQuestionPage({ id }) {
               <button type="button" className={`st-btn${shown ? " st-btn-outline" : ""}`} onClick={reveal} aria-expanded={shown} aria-controls="es-answer">
                 {shown ? "Hide the answer" : "Show the answer"}
               </button>
-              <button type="button" className="st-btn st-btn-outline" onClick={check} disabled={!canCheck || checkBusy || credits.left < 1}>
+              <button type="button" className="st-btn st-btn-outline" onClick={check} disabled={!canCheck || checkBusy || credits.left < 1 || offline}>
                 {checkBusy ? "Bo is reading your points…" : <>Check my points with Bo <span className="es-cost">· 1 credit</span></>}
               </button>
               {!shown && (
@@ -166,7 +170,7 @@ export default function EssayQuestionPage({ id }) {
               )}
             </div>
             {!canCheck && points.trim() && <p className="es-hint">Write a few more words, then Bo can check them.</p>}
-            {credits.left < 1 && <p className="es-hint">You&apos;ve used today&apos;s AI credits. They come back tomorrow, or <a href="/credits">buy more credits</a>. Invite a classmate and you both get 3.</p>}
+            {credits.left < 1 && !offline && !data.offline && <p className="es-hint">You&apos;ve used today&apos;s AI credits. They come back tomorrow, or <a href="/credits">buy more credits</a>. Invite a classmate and you both get 3.</p>}
             {checkErr && <p className="es-error" role="alert">{checkErr}</p>}
             {progress.check && <CheckResult check={progress.check} stale={progress.check.answer !== points.trim()} />}
           </section>
@@ -182,7 +186,7 @@ export default function EssayQuestionPage({ id }) {
                   <img src={boMini} alt="" width="22" height="22" /> Ask Bo to explain
                 </button>
               </header>
-              <EssayAnswer answer={q.answer} marks={q.marks} fold />
+              <EssayAnswer answer={q.answer} marks={q.marks} fold drawFor={offline ? null : q.id} />
             </section>
             </div>
           )}
@@ -253,7 +257,8 @@ function BoPanel({ id, q, progress, credits, onChange, onClose }) {
   const [picked, setPicked] = useState(null);
   const listRef = useRef(null);
   const content = progress.bo[tab];
-  const out = credits.left < 1;
+  const offline = useOffline();
+  const out = credits.left < 1 || offline;
 
   const fail = (e) => {
     setErr(e.message || "Bo couldn't answer. Please try again; your credit wasn't used.");
@@ -326,7 +331,7 @@ function BoPanel({ id, q, progress, credits, onChange, onClose }) {
         ) : (
           <div className="es-bo-locked">
             <p>{TABS.find(([k]) => k === tab)[2]}</p>
-            {out ? (
+            {offline ? <p className="es-hint">Bo needs internet for this. The detailed answer works without it.</p> : out ? (
               <p className="es-hint">You&apos;ve used today&apos;s AI credits. They come back tomorrow, or <a href="/credits">buy more credits</a>. The detailed answer stays free.</p>
             ) : (
               <button type="button" className="st-btn" onClick={open} disabled={Boolean(busy)}>Use 1 credit</button>
@@ -357,7 +362,7 @@ function BoPanel({ id, q, progress, credits, onChange, onClose }) {
       </div>
 
       <p className="es-bo-foot">
-        Each explanation, follow-up or check uses 1 AI credit: {creditsLine(credits).replace(/\.$/, "")}. Opening one you&apos;ve already used is free. Bo can make mistakes, so the detailed answer comes first.
+        Each explanation, follow-up or check uses 1 AI credit: {offline ? "it needs internet" : creditsLine(credits).replace(/\.$/, "")}. Opening one you&apos;ve already used is free. Bo can make mistakes, so the detailed answer comes first.
       </p>
     </div>
   );
