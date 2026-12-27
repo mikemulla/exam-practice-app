@@ -228,3 +228,46 @@ body.dark-mode .es-done { background: rgba(21,128,61,.18); border-color: rgba(13
   .es-qnav .st-btn { padding: 0 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .es-bo, .es-bo.open { transition: none; } .es-bo-wait img { animation: none; } }
+
+/* Bo sits on top of a card like a study partner: the card covers the bottom of his picture */
+.es-with-bo { scroll-margin-top: 72px; }
+.es-with-bo > section { position: relative; z-index: 1; }
+.es-peek { position: relative; min-height: 86px; display: flex; align-items: center; justify-content: flex-start; padding: 4px 10px 14px 118px; }
+.es-peek.right { justify-content: flex-end; padding: 4px 118px 14px 10px; }
+.es-peek img { position: absolute; left: 6px; bottom: -22px; width: 112px; height: 112px; animation: esPop .32s ease-out; }
+.es-peek.right img { left: auto; right: 6px; }
+.es-peek p { position: relative; margin: 0; padding: 9px 13px; border-radius: 14px; background: #e3edf8; color: #0e3d6e; font-size: 14px; line-height: 1.4; font-weight: 600; max-width: 330px; }
+.es-peek p::before { content: ""; position: absolute; left: -5px; top: 50%; width: 12px; height: 12px; margin-top: -6px; background: inherit; transform: rotate(45deg); }
+.es-peek.right p::before { left: auto; right: -5px; }
+body.dark-mode .es-peek p { background: #1e3a5f; color: #dbeafe; }
+@keyframes esPop { from { transform: translateY(26px) scale(.94); } 70% { transform: translateY(-4px); } }
+
+/* Bo's face beside each part of a check */
+.es-check-row { display: flex; gap: 11px; }
+.es-check-row > div { flex: 1; min-width: 0; }
+.es-face { flex: none; position: relative; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #e8f1fb; }
+.es-face.good { background: #dcf5e7; }
+.es-face.missing { background: #ffeccf; }
+.es-face img { position: absolute; left: -9px; top: -1px; max-width: none; }
+body.dark-mode .es-face { background: #29486d; }
+body.dark-mode .es-face.good { background: #1f5a3f; }
+body.dark-mode .es-face.missing { background: #6b4a1c; }
+
+/* long parts of the answer fold into their main points */
+.es-fold-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--text-secondary); }
+.es-fold-top button { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--button-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.es-fold { margin-bottom: 14px; border-top: 1px solid var(--border-color); }
+.es-fold > div + div { border-top: 1px solid var(--border-color); }
+.es-fold:last-child { margin-bottom: 4px; }
+.es-fold > div > button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 15.5px; line-height: 1.35; font-weight: 600; text-align: left; cursor: pointer; }
+.es-fold > div > button:focus-visible, .es-fold-top button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; border-radius: 6px; }
+.es-fold svg { flex: none; color: var(--button-primary); transition: transform .15s ease; }
+.es-fold .open svg { transform: rotate(180deg); }
+.es-fold-body { padding-bottom: 4px; }
+.es-tip { position: relative; overflow: hidden; margin: 0 0 14px; padding: 14px 104px 14px 16px; border-radius: 14px; background: #fff4d6; border: 1px solid #f0d78f; color: #3f2c05; }
+.es-tip b { font-size: 14px; }
+.es-tip p { margin: 4px 0 0; font-size: 15px; line-height: 1.55; }
+.es-tip p strong { font-size: inherit; }
+.es-tip img { position: absolute; right: 4px; bottom: -8px; }
+body.dark-mode .es-tip { background: rgba(202,138,4,.14); border-color: rgba(250,204,21,.32); color: #fde68a; }
+@media (prefers-reduced-motion: reduce) { .es-peek img { animation: none; } .es-fold svg { transition: none; } }

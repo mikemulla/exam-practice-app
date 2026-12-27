@@ -152,7 +152,7 @@ export default function TestResults({
           {onBlind && (
             <button type="button" className="br-blind" onClick={onBlind}>
               <UiIcon name="clock" />
-              <span>Try in Blind mode<small>{blindCounts ? "Timed. A perfect score counts on the leaderboard." : "Timed, with answers at the end."}</small></span>
+              <span>Try in Blind mode<small>{blindCounts ? "Timed. A perfect score counts on the leaderboard." : ["short", "random", "insight"].includes(meta.mode) ? "The same questions, timed, with answers at the end." : "Timed, with answers at the end."}</small></span>
             </button>
           )}
           <div className="br-shortcuts">

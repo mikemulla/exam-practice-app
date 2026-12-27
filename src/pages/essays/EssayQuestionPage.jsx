@@ -5,8 +5,13 @@ import BamboLoader from "../../components/BamboLoader";
 import AdSlot from "../../components/AdSlot";
 import AdBar from "../../components/AdBar";
 import boMini from "../../assets/bo/bo-avatar-64.webp";
+import boGood from "../../assets/bo/dr-bo-encourage.webp";
+import boPartly from "../../assets/bo/dr-bo-support.webp";
 import boThink from "../../assets/bo/bo-think.webp";
 import { EssayAnswer, Inline } from "./EssayAnswer";
+import { foldSection } from "./essayFold";
+import BoPeek from "./BoPeek";
+import { faceFor, writingMood } from "./boMood";
 import { U, creditsLine, marksText } from "./essayKit";
 
 const TABS = [
@@ -134,6 +139,8 @@ export default function EssayQuestionPage({ id }) {
             <p className="es-qpos">{paper.exam} · {paper.year} · Question {data.position} of {data.total}</p>
           </section>
 
+          <div className="es-with-bo">
+          <BoPeek {...writingMood({ words: wordCount(points), checking: checkBusy, check: progress.check, stale: progress.check?.answer !== points.trim(), credits: credits.left, shown })} />
           <section className="es-points" aria-label="Your points">
             <label htmlFor="es-points-in"><b>Your points</b> <span>(optional)</span></label>
             <textarea
@@ -163,17 +170,21 @@ export default function EssayQuestionPage({ id }) {
             {checkErr && <p className="es-error" role="alert">{checkErr}</p>}
             {progress.check && <CheckResult check={progress.check} stale={progress.check.answer !== points.trim()} />}
           </section>
+          </div>
 
           {shown && (
-            <section className="es-answer-card" id="es-answer" ref={answerRef} aria-labelledby="es-answer-title">
+            <div className="es-with-bo" id="es-answer" ref={answerRef}>
+            <BoPeek right pose="explain" say={(q.answer?.sections || []).some(foldSection) ? "Try to recall each one, then tap to check." : "Here's the full answer. Look for the points you missed."} />
+            <section className="es-answer-card" aria-labelledby="es-answer-title">
               <header>
                 <h2 id="es-answer-title">Detailed answer</h2>
                 <button type="button" className="st-btn st-btn-outline es-ask-bo" onClick={() => setBoOpen(true)}>
                   <img src={boMini} alt="" width="22" height="22" /> Ask Bo to explain
                 </button>
               </header>
-              <EssayAnswer answer={q.answer} marks={q.marks} />
+              <EssayAnswer answer={q.answer} marks={q.marks} fold />
             </section>
+            </div>
           )}
 
           <nav className="es-qnav" aria-label="Other questions on this paper">
@@ -201,6 +212,9 @@ export default function EssayQuestionPage({ id }) {
   );
 }
 
+const FACES = { good: boGood, partly: boPartly, missing: boThink };
+const FACE_ALT = { good: "Good:", partly: "Partly there:", missing: "Needs work:" };
+
 function CheckResult({ check, stale }) {
   const tone = (p) => (p.got == null || !p.max ? "" : p.got / p.max >= 0.8 ? " good" : p.got / p.max >= 0.4 ? " mid" : " low");
   return (
@@ -216,11 +230,14 @@ function CheckResult({ check, stale }) {
       {stale && <p className="es-hint">This check is for an earlier version of your points.</p>}
       {check.parts.map((p, i) => (
         <div key={i} className="es-check-row">
+          <span className={`es-face ${faceFor(p)}`}><img src={FACES[faceFor(p)]} alt={FACE_ALT[faceFor(p)]} width="66" height="66" /></span>
+          <div>
           <div className="es-check-row-top">
             <b>{p.label ? `${p.label} ` : ""}{p.title}</b>
             {p.max != null && p.got != null && <span className={`es-mark${tone(p)}`}>{p.got} / {p.max}</span>}
           </div>
           <p>{p.feedback}</p>
+          </div>
         </div>
       ))}
       {check.summary && <p className="es-check-sum">{check.summary}</p>}

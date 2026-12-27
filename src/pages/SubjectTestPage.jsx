@@ -245,6 +245,7 @@ function SubjectTestPage() {
   const isReview = searchParams.get("mode") === "review";
   // PQ insights: practise the past-question MCQs tagged to one topic.
   const insightTopic = searchParams.get("mode") === "insight" ? searchParams.get("topic") || "" : "";
+  const sameAs = searchParams.get("same") || ""; // a result: give the same questions again (Tutor test → Blind)
   const requestedLimit = Number(searchParams.get("limit") || 0);
   const isRandom = !routeTopicId && !retryOf && searchParams.get("mode") === "random" && requestedLimit > 0;
   // Blind or Tutor: from the link if it says, else the student's remembered choice. Challenges are always Blind.
@@ -303,6 +304,7 @@ function SubjectTestPage() {
             : isRandom
               ? { subjectId: routeSubjectId, mode: "random", limit: requestedLimit }
               : { subjectId: routeSubjectId, mode: "subject" };
+        if (sameAs) body.sameAs = sameAs;
         body.study = wantTutor ? "tutor" : "blind";
         const start = challengeCode
           ? await api.post(`/api/challenges/${encodeURIComponent(challengeCode)}/start`, {}, opts)
@@ -401,7 +403,7 @@ function SubjectTestPage() {
     return () => {
       cancelled = true;
     };
-  }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, wantTutor, attempt, navigate, insightTopic]);
+  }, [challengeCode, routeSubjectId, routeTopicId, retryOf, resumeId, isMistakes, isReview, isRandom, requestedLimit, wantTutor, attempt, navigate, insightTopic, sameAs]);
 
   /* submit to the server for marking */
   const finishTest = useCallback(
@@ -645,14 +647,15 @@ function SubjectTestPage() {
   const insightLink = meta.mode === "insight" && meta.insight?.topicId ? `/test/subject/${meta.subjectId}?mode=insight&topic=${meta.insight.topicId}` : null;
   // From the study plan: 10 questions of a topic. "Again" brings the ones not answered yet.
   const planLink = meta.mode === "short" && meta.topicId ? `/test/topic/${meta.topicId}?limit=${questions.length}` : null;
+  const same = result?.resultId ? `&same=${result.resultId}` : "";
   const blindLink = planLink
-    ? `${planLink}&study=blind`
+    ? `${planLink}&study=blind${same}`
     : meta.mode === "topic" && meta.topicId
     ? `/test/topic/${meta.topicId}?study=blind`
     : insightLink
-    ? `${insightLink}&study=blind`
+    ? `${insightLink}&study=blind${same}`
     : meta.mode === "random"
-      ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}&study=blind`
+      ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}&study=blind${same}`
       : meta.mode === "subject" ? `/test/subject/${meta.subjectId}?study=blind` : null;
   const retake = () => {
     if (meta.mode === "challenge") {
@@ -660,8 +663,8 @@ function SubjectTestPage() {
       navigate(meta.topicId ? `/test/topic/${meta.topicId}` : `/test/subject/${meta.subjectId}`);
       return;
     }
-    if (resumeId) {
-      // A resumed test's URL points at the old session; start a brand-new one instead.
+    if (resumeId || sameAs) {
+      // This URL points at an old session or its questions; start a brand-new test instead.
       const q = insightLink || planLink || (meta.mode === "topic" && meta.topicId ? `/test/topic/${meta.topicId}` : meta.mode === "random" ? `/test/subject/${meta.subjectId}?mode=random&limit=${questions.length}` : meta.mode === "mistakes" ? `/test/subject/${meta.subjectId}?mode=mistakes` : meta.mode === "review" ? "/mistakes" : `/test/subject/${meta.subjectId}`);
       navigate(q);
       return;
@@ -823,7 +826,7 @@ function SubjectTestPage() {
             onRetake={retake}
             onShare={result.stopped ? null : () => setShareOpen(true)}
             onChallenge={() => setChallengeOpen(true)}
-            onBlind={tutor && blindLink ? () => navigate(blindLink) : null}
+            onBlind={tutor && blindLink && (same || ["topic", "subject"].includes(meta.mode)) ? () => navigate(blindLink) : null}
             moreOpen={sheet === "actions"}
             onCloseMore={() => setSheet(null)}
           />
