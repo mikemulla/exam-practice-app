@@ -16,6 +16,7 @@ import TestResults, { ReviewNote } from "../components/TestResults";
 import { BookIcon } from "../components/StudyMode";
 import { getStudyMode } from "../lib/studyMode";
 import SaveCard from "../components/SaveCard";
+import ComicTutor, { ComicOpening } from "../components/ComicTutor";
 import { CARDS_PATH, useSavedCards } from "../lib/flashcards";
 
 /* ── helpers ─────────────────────────────────────────── */
@@ -550,6 +551,9 @@ function SubjectTestPage() {
     setAnswers((prev) => ({ ...prev, [qid]: option }));
   }, [revealed]);
   const tutor = study === "tutor";
+  useEffect(() => {
+    if (phase === "test" && tutor) window.scrollTo({ top: 0 });
+  }, [phase, tutor, index]);
   const checkedCount = Object.keys(revealed).length;
   const rightCount = Object.values(revealed).filter((r) => r.isCorrect).length;
   const checkAnswer = async () => {
@@ -731,11 +735,49 @@ function SubjectTestPage() {
     const p = pct(result.score, result.total);
     const change = result.previous ? p - pct(result.previous.score, result.previous.total) : null;
     const countsForBoard = !tutor && !result.stopped && !["retry", "mistakes", "review", "challenge", "insight", "short"].includes(meta.mode) && result.total >= (meta.mode === "random" ? 20 : 5);
-    const allowChallenge = !tutor && !result.stopped && result.resultId && ["subject", "topic", "random", "short"].includes(meta.mode);
+    // Match challengeRoutes and utils/challenges. Score never determines access.
+    const standard = ["subject", "topic", "random", "short"].includes(meta.mode);
+    const tooLong = questions.length > 100;
+    const canShareAttempt = !tutor && !result.stopped && result.resultId && standard && !tooLong;
+    const challengeSetup = () => {
+      const useSameTest = !tooLong && standard && blindLink && meta.subjectId;
+      const destination = useSameTest ? blindLink : meta.subjectId
+        ? `/test/subject/${meta.subjectId}?mode=random&limit=20&study=blind` : "/user";
+      const reason = tooLong ? "Challenges can have up to 100 questions."
+        : result.stopped ? "This attempt was stopped before it could be saved."
+        : tutor ? "Tutor mode shows answers as you go. Both players need to take the test in Blind mode."
+        : !standard ? "Challenges start from a Blind topic, subject or random test."
+        : "There is no saved result for this attempt.";
+      const close = () => setChallengeOpen(false);
+      const start = () => {
+        close();
+        // A stopped Blind test can already be at the requested URL.
+        if (destination === window.location.pathname + window.location.search) {
+          setPhase("loading");
+          setAttempt(v => v + 1);
+        } else {
+          navigate(destination);
+        }
+      };
+      return (
+        <Sheet title="Challenge a classmate" onClose={close}>
+          <p>{reason}</p>
+          <p>{!meta.subjectId ? "Choose a subject and finish a Blind test to get a challenge link."
+            : useSameTest ? "Finish a new Blind attempt here, then tap Challenge a classmate to get your link."
+            : "Try a random Blind test of up to 20 questions in this subject. Finish it to get your challenge link."}</p>
+          <div className="tt-sheet-actions">
+            <button type="button" className="st-btn st-btn-lg" onClick={start}>
+              {!meta.subjectId ? "Choose a subject" : useSameTest ? "Start Blind test" : "Start random Blind test"}
+            </button>
+            <button type="button" className="st-btn st-btn-text" onClick={close}>Stay on results</button>
+          </div>
+        </Sheet>
+      );
+    };
     const retry = !result.stopped && result.resultId && mistakes.length > 0
       ? () => navigate(`/test/subject/${meta.subjectId}?retry=${result.resultId}`) : null;
     return (
-      <div className="tt br-results">
+      <div className={tutor ? "tt br-results cc-results" : "tt br-results"}>
         <header className="tt-plain-top">
           <div className="tt-top-inner">
             <button type="button" className="tt-icon-btn" aria-label="Back to topics" onClick={backToTopics}><Svg size={22}>{I.back}</Svg></button>
@@ -780,7 +822,7 @@ function SubjectTestPage() {
             onRetry={retry}
             onRetake={retake}
             onShare={result.stopped ? null : () => setShareOpen(true)}
-            onChallenge={allowChallenge ? () => setChallengeOpen(true) : null}
+            onChallenge={() => setChallengeOpen(true)}
             onBlind={tutor && blindLink ? () => navigate(blindLink) : null}
             moreOpen={sheet === "actions"}
             onCloseMore={() => setSheet(null)}
@@ -795,7 +837,9 @@ function SubjectTestPage() {
           ))}
 
           {shareOpen && <ShareSheet info={shareInfo} onClose={() => setShareOpen(false)} />}
-          {challengeOpen && <ChallengeSheet resultId={result.resultId} info={shareInfo} onClose={() => setChallengeOpen(false)} />}
+          {challengeOpen && (canShareAttempt
+            ? <ChallengeSheet resultId={result.resultId} info={shareInfo} onClose={() => setChallengeOpen(false)} />
+            : challengeSetup())}
 
           {cards.fresh.size > 0 && (
             <button type="button" className="fc-link" onClick={() => navigate(CARDS_PATH)}>
@@ -918,7 +962,7 @@ function SubjectTestPage() {
   const progressCount = tutor ? checkedCount : answeredCount;
 
   return (
-    <div className="tt">
+    <div className={tutor ? "tt cc-test" : "tt"}>
       <header className="tt-top">
         <div className="tt-top-inner">
           <div className="tt-row">
@@ -945,7 +989,7 @@ function SubjectTestPage() {
         </div>
       </header>
 
-      <main className="tt-body">
+      <main className={shown ? "tt-body cc-checked" : "tt-body"}>
         <div className="tt-tags">
           {tutor ? (
             <>
@@ -961,38 +1005,14 @@ function SubjectTestPage() {
           {saveState === "saving" && <span className="tt-save">Saving…</span>}
           {saveState === "failed" && <span className="tt-save bad">Not saved, check your connection</span>}
         </div>
-        <p className="tt-q">{current.questionText}</p>
-        {current.hasImage && (images[current._id] ? <img className="tt-img" src={images[current._id]} alt={`Picture for question ${index + 1}`} /> : <div className="tt-img-wait">Loading picture…</div>)}
+        {tutor && !shown && <ComicOpening key={current._id} index={index} />}
+        <div className={tutor ? "cc-question" : undefined} style={tutor ? undefined : { display: "contents" }}>
+          <p className="tt-q">{current.questionText}</p>
+          {current.hasImage && (images[current._id] ? <img className="tt-img" src={images[current._id]} alt={`Picture for question ${index + 1}`} /> : <div className="tt-img-wait">Loading picture…</div>)}
+        </div>
         {shown ? (
-          <div className="tt-reveal" role="status">
-            <div className="rs-stack" style={{ gap: 8 }}>
-              {current.options.map((opt, i) => {
-                const isRight = opt === shown.correctAnswer;
-                const isMine = opt === shown.selectedAnswer;
-                return (
-                  <div key={`${i}-${opt}`} className={`rv-opt ${isRight ? "right" : isMine ? "wrong" : ""}`}>
-                    <div className="rv-opt-line">
-                      <span className="rv-dot" aria-hidden="true">{isRight ? "✓" : isMine ? "✕" : LETTERS[i]}</span>
-                      <span style={{ fontWeight: isRight || isMine ? 600 : 500 }}>
-                        {opt}
-                        {isRight && <span className="rv-who">{isMine ? " · your answer" : " · correct"}</span>}
-                        {isMine && !isRight && <span className="rv-who"> · your answer</span>}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <p className={`tt-verdict ${shown.isCorrect ? "ok" : "bad"}`}>
-              {shown.isCorrect ? "Correct!" : `Not quite. The answer is ${LETTERS[current.options.indexOf(shown.correctAnswer)] || "shown in green"}.`}
-            </p>
-            {shown.explanation && (
-              <div className="rv-expl">
-                <strong>Explanation</strong>
-                {shown.explanation}
-              </div>
-            )}
-            {shown.explanation && <SaveCard key={`c${current._id}`} questionId={current._id} sessionId={meta.sessionId} cards={cards} />}
+          <ComicTutor key={current._id} question={current} shown={shown} index={index}
+            cards={cards} sessionId={meta.sessionId}>
             <div className="rv-report">
               {reported.has(current._id) ? (
                 <span>✓ Thanks, you reported this question. We&apos;ll check it.</span>
@@ -1002,7 +1022,7 @@ function SubjectTestPage() {
                 </button>
               )}
             </div>
-          </div>
+          </ComicTutor>
         ) : (
           <fieldset className="tt-options">
             <legend style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Choose one answer</legend>
@@ -1016,7 +1036,7 @@ function SubjectTestPage() {
         )}
         {checkError && <p className="tt-check-err" role="alert">{checkError}</p>}
         {tutor ? (
-          !shown && <p className="tt-hint">Pick an answer, then Check answer to see if you&apos;re right. Your progress saves automatically. Tip: press A–D to answer and Enter to check.</p>
+          !shown && <p className="tt-hint">Pick an answer, then tap Check answer.<span className="cc-keys"> Use A–{LETTERS[current.options.length - 1]} and Enter on a keyboard.</span></p>
         ) : (
           <p className="tt-hint">Your answers save automatically. If you close the app, finish from your dashboard. Tip: press A–D to answer and the arrow keys to move.</p>
         )}
