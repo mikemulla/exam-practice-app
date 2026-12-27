@@ -558,6 +558,66 @@
       "destination": "/app-shell.html"
     },
     {
+      "source": "/credits",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/ad-free",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/study-plan",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/essays",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/essays/:path*",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/pq-insights",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/pq-insights/:topicId",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/usmle",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/usmle/:path*",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-ai-pictures",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-essays",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-events",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-payments",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-support",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/admin-usmle",
+      "destination": "/app-shell.html"
+    },
+    {
       "source": "/admin-leaderboard",
       "destination": "/app-shell.html"
     },
