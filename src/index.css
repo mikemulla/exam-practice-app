@@ -83,3 +83,12 @@ body {
 .anat-note dt { font-size:14px; font-weight:600; color:var(--text-secondary); }
 .anat-note dd { margin:0; font-size:15px; line-height:1.6; }
 @media (max-width:560px) { .anat-note dl > div { grid-template-columns:1fr; gap:.1rem; } }
+
+/* Nothing may make a page wider than the screen: iPhones zoom the whole page out to fit it. */
+#root { overflow-x: clip; }
+
+/* iPhones zoom in when you tap a text box with writing smaller than 16px. !important because each page sets its own size. */
+@media (pointer: coarse) {
+  textarea, select,
+  input:is([type="text"], [type="search"], [type="email"], [type="tel"], [type="password"], [type="number"], [type="date"], :not([type])):not(.us-co-input):not(.adm-code) { font-size: 16px !important; }
+}

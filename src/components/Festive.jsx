@@ -14,7 +14,7 @@ export default function Festive({ season }) {
   }, [season]);
   return (
     <div className="fs-lights" aria-hidden="true">
-      <svg width={SPAN * WIRES} height="40" viewBox={`0 0 ${SPAN * WIRES} 40`}>
+      <svg width="100%" height="60">
         {Array.from({ length: WIRES }, (_, w) => {
           const x = w * SPAN;
           return (

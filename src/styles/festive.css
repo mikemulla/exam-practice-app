@@ -1,10 +1,11 @@
 /* Holiday look. Everything here only applies while html[data-festive] is set (see components/Festive.jsx),
    so it is never on during a test, and it disappears by itself after 7 January. */
 .fs-lights { position: relative; z-index: 5; height: 0; pointer-events: none; }
-.fs-lights svg { position: absolute; top: 0; left: 0; display: block; }
+/* The drawing is wider than a phone. The svg itself stays as wide as the page and cuts off the rest: hiding it with
+   clip-path still counted as page width, and iPhones zoomed the whole page out to fit. */
+.fs-lights svg { position: absolute; top: 0; left: 0; display: block; width: 100%; overflow: hidden; }
 
 
-.fs-lights { clip-path: inset(0 0 -60px 0); }
 .fs-wire { fill: none; stroke: #2b4a6f; stroke-width: 1.6; }
 .fs-cap { fill: #2b4a6f; }
 .fs-bulb { fill: var(--c); animation: fsGlow 3.6s ease-in-out infinite; }
