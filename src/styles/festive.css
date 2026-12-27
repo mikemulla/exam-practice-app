@@ -1,0 +1,38 @@
+/* Holiday look. Everything here only applies while html[data-festive] is set (see components/Festive.jsx),
+   so it is never on during a test, and it disappears by itself after 7 January. */
+.fs-lights { position: relative; z-index: 5; height: 0; pointer-events: none; }
+.fs-lights svg { position: absolute; top: 0; left: 0; display: block; }
+
+
+.fs-lights { clip-path: inset(0 0 -60px 0); }
+.fs-wire { fill: none; stroke: #2b4a6f; stroke-width: 1.6; }
+.fs-cap { fill: #2b4a6f; }
+.fs-bulb { fill: var(--c); animation: fsGlow 3.6s ease-in-out infinite; }
+@keyframes fsGlow { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 4px var(--c)); } 50% { opacity: .55; filter: none; } }
+body.dark-mode .fs-wire { stroke: #64748b; }
+body.dark-mode .fs-cap { fill: #64748b; }
+
+/* page: a warm glow at the top instead of plain grey */
+html[data-festive] .db { background-image: radial-gradient(900px 340px at 82% 0, rgba(245, 184, 46, .20), transparent 70%), radial-gradient(760px 320px at 8% 0, rgba(229, 72, 77, .10), transparent 70%); background-repeat: no-repeat; }
+html[data-festive] body.dark-mode .db { background-image: radial-gradient(900px 340px at 82% 0, rgba(245, 184, 46, .12), transparent 70%); }
+/* every page under the lights starts a little lower, so they never touch a title */
+html[data-festive] .fs-lights ~ main { padding-top: 46px; }
+
+/* the B wears a party hat */
+html[data-festive] .db-brand { position: relative; }
+html[data-festive] .db-brand::after { content: ""; position: absolute; width: 20px; height: 22px; right: -8px; top: -13px; transform: rotate(22deg); background: url("../assets/festive/hat.svg") center / contain no-repeat; }
+/* and so does Dr. Bo */
+html[data-festive] .sc-fab:not(.is-open)::before { content: ""; position: absolute; z-index: 1; width: 28px; height: 31px; left: 17px; top: -21px; transform: rotate(6deg); background: url("../assets/festive/hat.svg") center / contain no-repeat; }
+
+/* the navy card becomes the night sky: fireworks over the city */
+html[data-festive] .db-hero { background: linear-gradient(180deg, #0b2a55 0%, #123f78 62%, #24508a 100%); }
+html[data-festive] .db-hero::before { content: ""; position: absolute; z-index: 0; inset: 0; background: url("../assets/festive/fireworks.svg") right 0 top 4px / 330px auto no-repeat, url("../assets/festive/city.svg") right 0 bottom -1px / 300px auto no-repeat; pointer-events: none; }
+html[data-festive] .db-hero::after { display: none; }
+html[data-festive] .db-hero-fill { background: linear-gradient(90deg, #f5b82e, #ffe08a); }
+html[data-festive] .db-hero-label { color: #ffdf94; }
+
+@media (max-width: 640px) {
+  html[data-festive] .fs-lights ~ main { padding-top: 40px; }
+  html[data-festive] .db-hero::before { background-size: 230px auto, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .fs-bulb { animation: none; } }

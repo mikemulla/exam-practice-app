@@ -5,6 +5,8 @@ import { refreshStudentLogin } from "../lib/session";
 import { useNavigate } from "react-router-dom";
 import { useDarkMode } from "../context/DarkModeContext";
 import { readUserInfo } from "../lib/userInfo";
+import Festive from "./Festive";
+import { festiveOff, festiveSeason, setFestiveOff } from "../lib/festive";
 import "../styles/dashboard.css";
 
 const Icon = ({ d }) => (
@@ -63,6 +65,8 @@ const ICON_PATHS = {
 export default function StudentHeader({ active }) {
   const navigate = useNavigate();
   const { isDarkMode, toggleDarkMode } = useDarkMode();
+  const [season] = useState(() => festiveSeason());
+  const [plain, setPlain] = useState(festiveOff); // holiday look turned off on this device
   const [menuOpen, setMenuOpen] = useState(false);
   const [drop, setDrop] = useState(null); // which nav menu is open: { key, left }
   const [userInfo] = useState(readUserInfo);
@@ -129,6 +133,7 @@ export default function StudentHeader({ active }) {
   };
 
   return (
+    <>
     <header className="db-header">
       <div className="db-header-inner">
         <a
@@ -208,6 +213,12 @@ export default function StudentHeader({ active }) {
                     <span className={`db-switch${weekly ? " on" : ""}`} aria-hidden="true" />
                   </button>
                 )}
+                {season && (
+                  <button type="button" role="menuitemcheckbox" aria-checked={!plain} className="db-menu-toggle" onClick={() => { setFestiveOff(!plain); setPlain(!plain); }}>
+                    <span>Holiday theme</span>
+                    <span className={`db-switch${plain ? "" : " on"}`} aria-hidden="true" />
+                  </button>
+                )}
                 {showInstall && (
                   <button
                     type="button"
@@ -237,5 +248,7 @@ export default function StudentHeader({ active }) {
         </div>
       </div>
     </header>
+    {season && !plain && <Festive season={season} />}
+    </>
   );
 }

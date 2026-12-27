@@ -17,6 +17,7 @@ import { useClassRep } from "../lib/classRep";
 import AdBar from "../components/AdBar";
 import { consultantPhoto } from "../lib/consultants";
 import "../styles/student.css";
+import { festiveGreeting } from "../lib/festive";
 import "../styles/dashboard.css";
 
 /* ── helpers ─────────────────────────────────────────── */
@@ -73,6 +74,8 @@ function relativeDay(date) {
 }
 
 function greeting() {
+  const holiday = festiveGreeting();
+  if (holiday) return holiday;
   const h = new Date().getHours();
   if (h < 12) return "Good morning";
   if (h < 17) return "Good afternoon";
