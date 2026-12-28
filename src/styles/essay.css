@@ -279,3 +279,6 @@ body.dark-mode .es-tip { background: rgba(202,138,4,.14); border-color: rgba(250
 
 /* Dr. Bo's drawing under a Diagram note */
 .es-note .bp-open, .es-note .bp { color: var(--text-primary); }
+
+/* Space between a Diagram box and the Exam tip under it */
+.es-sec div.es-note { margin: 0 0 14px; }
