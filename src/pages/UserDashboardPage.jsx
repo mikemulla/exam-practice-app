@@ -11,6 +11,8 @@ import { TOUR_VERSION, studentId } from "../lib/session";
 import { ReminderDailyModal } from "../components/DailyReminder";
 import InviteCard from "../components/InviteCard";
 import SurveyCard from "../components/SurveyCard";
+import RecapCard from "../components/RecapCard";
+import { cameForRecap } from "../recap/flag";
 import TodayPlanCard from "../components/TodayPlanCard";
 import { ClassRepHero, ClassRepModal } from "../components/ClassRepAsk";
 import { useClassRep } from "../lib/classRep";
@@ -189,6 +191,7 @@ export default function UserDashboardPage() {
   const [dueToday, setDueToday] = useState(0);
   const [discarding, setDiscarding] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [recapSeen, setRecapSeen] = useState(cameForRecap); // no reminder pop-up on top of the yearly recap
   const [isLoading, setIsLoading] = useState(true);
   const [loadState, setLoadState] = useState("ok"); // "ok" | "retrying" | "failed"
   const [loadTry, setLoadTry] = useState(0);
@@ -425,6 +428,7 @@ export default function UserDashboardPage() {
 
         {tab === "overview" && (
           <>
+            {!tourOpen && <RecapCard onOpen={() => setRecapSeen(true)} />}
             <section className="db-grid-2" aria-label="Next step and today's plan">
               <div className="db-hero">
                 {active ? (
@@ -720,7 +724,7 @@ export default function UserDashboardPage() {
       {tourOpen && <OnboardingTour onDone={finishTour} />}
       {classRep.ready && (classRep.needed
         ? <ClassRepModal rep={classRep} firstName={userInfo.fullName ? firstName : ""} blocked={tourOpen || Boolean(badgePopup)} />
-        : <ReminderDailyModal blocked={tourOpen || Boolean(badgePopup)} skipToday={tourOpen} streak={summary.streak} />)}
+        : <ReminderDailyModal blocked={tourOpen || recapSeen || Boolean(badgePopup)} skipToday={tourOpen} streak={summary.streak} />)}
 
       {badgePopup && !tourOpen && (
         <div className="db-toast" role="status">
