@@ -1,0 +1,105 @@
+/* Only the stem in Comic Tutor. The test header, answer buttons and footer
+   retain their own layout and gesture handling. */
+.cc-test .th-stem {
+  --th-yellow: #ffe476;
+  --th-mint: #93ebc9;
+  --th-pink: #ffb7d3;
+  min-width: 0;
+  container-type: inline-size;
+}
+.th-stem [data-ink="yellow"] { --th-ink: var(--th-yellow); }
+.th-stem [data-ink="mint"] { --th-ink: var(--th-mint); }
+.th-stem [data-ink="pink"] { --th-ink: var(--th-pink); }
+.th-stem .th-tools {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  margin-bottom: 11px; color: var(--cc-violet);
+}
+.th-stem .th-row, .th-stem .th-actions {
+  display: flex; align-items: center; min-height: 44px;
+}
+.th-stem .th-tools button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: transparent; border: 0; padding: 0 8px; border-radius: 11px;
+  font: inherit; font-size: 14px; font-weight: 700; color: inherit;
+  min-width: 44px; min-height: 44px; touch-action: manipulation; cursor: pointer;
+}
+.th-stem .th-tools button svg { flex: none; }
+.th-stem .th-tools .th-start {
+  padding: 0 13px; color: var(--cc-ink); background: var(--cc-panel);
+  border: 2px solid var(--cc-edge); box-shadow: 0 2px var(--cc-shadow);
+}
+.th-stem .th-start:active { box-shadow: none; transform: translateY(2px); }
+.th-stem .th-active {
+  width: 100%; padding: 0 4px; border-radius: 13px; background: var(--cc-lilac);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-violet) 24%, transparent);
+}
+.th-stem .th-prompt {
+  flex: 1; min-width: 0; font-size: 14px; font-weight: 700;
+  padding-left: 9px; line-height: 1.2;
+}
+.th-stem .th-exit { order: 2; }
+.th-stem .th-tools .th-colour { padding: 0; }
+.th-stem .th-colour span {
+  width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--th-ink); color: #201a3c;
+  box-shadow: inset 0 0 0 1px #201a3c29;
+}
+.th-stem .th-colour[aria-pressed="true"] span {
+  box-shadow: 0 0 0 3px var(--cc-lilac), 0 0 0 5px var(--cc-ink);
+}
+.th-stem .th-actions { margin-left: auto; flex-wrap: wrap; }
+.th-stem .th-active + .th-actions { width: 100%; }
+.th-stem .th-tools .th-repeat { margin-right: auto; padding-left: 3px; font-size: 13.5px; }
+.th-stem .th-repeat span {
+  width: 18px; height: 18px; display: grid; place-items: center;
+  border-radius: 5px; border: 1.5px solid var(--cc-quiet); color: white;
+}
+.th-stem .th-repeat[aria-pressed="true"] span {
+  background: var(--cc-btn); border-color: var(--cc-btn);
+}
+.th-stem .th-notice {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.th-stem .th-picking {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.cc-test .th-stem .th-word, .th-stem .tt-q mark {
+  appearance: none; display: inline-block; margin: 0; padding: 0; border: none;
+  font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit;
+  vertical-align: baseline; background: none; color: inherit;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%;
+}
+.cc-test .th-stem .th-word {
+  cursor: pointer; touch-action: manipulation; scroll-margin-block: 100px 110px;
+  -webkit-tap-highlight-color: transparent; position: relative;
+}
+/* Include the gap between words without changing line breaks or text spacing. */
+.cc-test .th-stem .th-word::after {
+  content: ""; position: absolute; inset: 0 -0.12em;
+}
+.cc-test .th-stem button:focus-visible {
+  outline: 2px solid var(--cc-violet); outline-offset: 2px;
+}
+.cc-test .th-stem .tt-q [data-ink] {
+  background: var(--th-ink); color: #201a3c; border-radius: 2px;
+  box-shadow: 1px 0 var(--th-ink), -1px 0 var(--th-ink);
+}
+.cc-test .th-stem .th-word[aria-pressed="true"] {
+  box-shadow: inset 0 -3px #4733ac, 0 0 0 1px #4733ac;
+}
+@container (max-width: 335px) {
+  .th-stem .th-prompt { font-size: 13px; padding-left: 6px; }
+  .th-stem .th-tools .th-exit { padding: 0 5px; font-size: 13px; }
+  .th-stem .th-tools .th-repeat { font-size: 13px; }
+  .th-stem .th-tools .th-undo { padding: 0 4px; }
+}
+@media (hover: hover) {
+  .th-stem .th-tools button:hover { background-color: var(--cc-lilac); }
+  .cc-test .th-stem .th-word:hover { text-decoration: underline; }
+}
+@media (forced-colors: active) {
+  .cc-test .th-stem .tt-q [data-ink] { text-decoration: underline; }
+  .th-stem .th-colour[aria-pressed="true"] span { outline: 2px solid; }
+}

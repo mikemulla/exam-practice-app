@@ -17,6 +17,9 @@ import { BookIcon } from "../components/StudyMode";
 import { getStudyMode } from "../lib/studyMode";
 import SaveCard from "../components/SaveCard";
 import ComicTutor, { ComicOpening } from "../components/ComicTutor";
+import TutorHighlighter from "../components/TutorHighlighter";
+import { readHighlights, saveHighlights } from "../lib/tutorHighlights";
+import { studentId } from "../lib/session";
 import { CARDS_PATH, useSavedCards } from "../lib/flashcards";
 import { forgetTest, isLocalId, keepProgress, keepTest } from "../lib/offline/tests";
 import { sendWaiting } from "../lib/offline/sync";
@@ -296,6 +299,8 @@ function SubjectTestPage() {
   const [revealed, setRevealed] = useState({});
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
+  const [highlights, setHighlights] = useState({});
+  const [marksUnsaved, setMarksUnsaved] = useState(false);
 
   const offline = useOffline();
   const [resumed, setResumed] = useState(false);
@@ -353,7 +358,9 @@ function SubjectTestPage() {
         const duration = Number(data.duration) > 0 ? Number(data.duration) : 300;
         const remaining = Number.isFinite(Number(data.remaining)) ? Number(data.remaining) : duration;
         endAtRef.current = Date.now() + remaining * 1000;
+        const highlightOwner = data.study === "tutor" ? studentId() : null;
         setMeta({
+          highlightOwner,
           mode: data.mode || "subject",
           sessionId: data.sessionId,
           subjectId,
@@ -367,6 +374,8 @@ function SubjectTestPage() {
           insight: data.insight || null,
         });
         setStudy(data.study === "tutor" ? "tutor" : "blind");
+        setHighlights(highlightOwner ? readHighlights(highlightOwner, data.sessionId) : {});
+        setMarksUnsaved(false);
         setRevealed(Object.fromEntries((data.revealed || []).map((r) => [String(r.questionId), r])));
         setCheckError("");
         setQuestions(data.questions || []);
@@ -486,6 +495,9 @@ function SubjectTestPage() {
         );
         if (sessionIdRef.current !== sessionId) return;
         const data = res.data || {};
+        // A successful submission (including an offline queue) ends the attempt.
+        // Leaving to finish later and failed submissions retain the marks.
+        if (meta.highlightOwner) saveHighlights(meta.highlightOwner, sessionId, {});
         // No internet: the answers are safe on the phone and go by themselves later.
         if (data.waiting) { setPhase("waiting"); window.scrollTo({ top: 0 }); return; }
         forgetTest(sessionId);
@@ -502,7 +514,7 @@ function SubjectTestPage() {
         setPhase("gradeError");
       }
     },
-    [questions, answers, showResult],
+    [questions, answers, showResult, meta.highlightOwner],
   );
 
   /* autosave: answers, flags and position, a moment after each change */
@@ -1065,7 +1077,21 @@ function SubjectTestPage() {
         </div>
         {tutor && !shown && <ComicOpening key={current._id} index={index} />}
         <div className={tutor ? "cc-question" : undefined} style={tutor ? undefined : { display: "contents" }}>
-          <p className="tt-q">{current.questionText}</p>
+          {tutor ? (
+            <TutorHighlighter
+              key={`${meta.sessionId}:${current._id}:${Boolean(shown)}`}
+              text={current.questionText}
+              marks={highlights[current._id] || []}
+              unsaved={marksUnsaved}
+              onChange={(marks) => {
+                const next = { ...highlights, [current._id]: marks };
+                setHighlights(next);
+                setMarksUnsaved(!saveHighlights(meta.highlightOwner, meta.sessionId, next));
+              }}
+            />
+          ) : (
+            <p className="tt-q">{current.questionText}</p>
+          )}
           {current.hasImage && (images[current._id] ? <img className="tt-img" src={images[current._id]} alt={`Picture for question ${index + 1}`} /> : <div className="tt-img-wait">Loading picture…</div>)}
         </div>
         {shown ? (
